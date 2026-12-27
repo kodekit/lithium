@@ -1,0 +1,481 @@
+--- a/chrome/app/chrome_command_ids.h
++++ b/chrome/app/chrome_command_ids.h
+@@ -534,6 +534,15 @@
+ #define IDC_EVERYTHING_MENU_TOGGLE_PIN 53323
+ #define IDC_TAB_SCROLL_BUTTONS_TOGGLE_PIN 53324
+ 
++// Lithium containers. NO_CONTAINER, the first id of the range, stands for "No
++// Container" and the ones after it for the containers in the menu.
++#define IDC_OPEN_IN_CONTAINER                                 53400
++#define IDC_NEW_TEMPORARY_CONTAINER                           53401
++#define IDC_OPEN_CONTAINERS_SETTING                           53402
++#define IDC_OPEN_IN_CONTAINER_START                           53410
++#define IDC_OPEN_IN_CONTAINER_NO_CONTAINER                    53410
++#define IDC_OPEN_IN_CONTAINER_END                             53499
++
+ // Omnibox context menu
+ #define IDC_OMNIBOX_CONTEXT_ADD_IMAGE                         54010
+ #define IDC_OMNIBOX_CONTEXT_ADD_FILE                          54011
+--- a/chrome/app/generated_resources.grd
++++ b/chrome/app/generated_resources.grd
+@@ -366,6 +366,7 @@
+       <part file="skills_strings.grdp" />
+ 
+       <part file="../../brave/app/containers_strings.grdp" />
++      <part file="../../lithium/app/lithium_strings.grdp" />
+ 
+       <!-- Strings that are only used when VR devices are supported -->
+       <if expr="enable_vr">
+--- a/chrome/app/generated_resources.grd.gritdeps
++++ b/chrome/app/generated_resources.grd.gritdeps
+@@ -110,3 +110,4 @@
+ chrome/app/support_tool_strings.grdp
+ chrome/app/vr_strings.grdp
+ chrome/app/whats_new_strings.grdp
++lithium/app/lithium_strings.grdp
+--- a/chrome/browser/renderer_context_menu/BUILD.gn
++++ b/chrome/browser/renderer_context_menu/BUILD.gn
+@@ -190,6 +190,7 @@
+       "//components/shared_highlighting/core/common",
+       "//components/spellcheck/browser",
+       "//components/user_prefs",
++      "//lithium/browser/ui/containers",
+       "//mojo/public/cpp/bindings",
+       "//pdf:features",
+       "//services/metrics/public/cpp:metrics_cpp",
+--- a/chrome/browser/renderer_context_menu/render_view_context_menu.cc
++++ b/chrome/browser/renderer_context_menu/render_view_context_menu.cc
+@@ -256,6 +256,8 @@
+ #include "content/public/common/url_constants.h"
+ #include "content/public/common/url_utils.h"
+ #include "extensions/buildflags/buildflags.h"
++#include "lithium/browser/ui/containers/container_menu.h"
++#include "lithium/browser/ui/containers/container_util.h"
+ #include "media/base/media_switches.h"
+ #include "mojo/public/cpp/bindings/associated_remote.h"
+ #include "net/base/network_anonymization_key.h"
+@@ -2124,6 +2126,17 @@
+     bool isolated_mode_enabled =
+         enterprise_isolated_mode::IsolatedModeReplacesIncognito(GetProfile());
+ 
++    if (show_open_in_new_tab && !in_app) {
++      container_link_menu_ = lithium::ContainerMenu::CreateForLink(
++          GetBrowser(), params_.link_url, params_.frame_origin,
++          lithium::GetContainerId(source_web_contents_));
++      if (container_link_menu_) {
++        menu_model_.AddSubMenuWithStringId(IDC_OPEN_IN_CONTAINER,
++                                           IDS_CXMENU_OPEN_LINK_IN_CONTAINER,
++                                           container_link_menu_->model());
++      }
++    }
++
+     if (show_open_link_off_the_record && isolated_mode_enabled) {
+       AddItemWithOptionalIcon(
+           IDC_CONTENT_CONTEXT_OPENLINK_ISOLATED,
+@@ -3689,6 +3702,7 @@
+     case IDC_CONTENT_CONTEXT_OPENLINKINPROFILE:
+     case IDC_CONTENT_CONTEXT_OPENLINKNEWTAB:
+     case IDC_CONTENT_CONTEXT_OPENLINKNEWWINDOW:
++    case IDC_OPEN_IN_CONTAINER:
+       return navigation_allowed && params_.link_url.is_valid() &&
+              IsOpenLinkAllowedByDlp(params_.link_url);
+ 
+--- a/chrome/browser/renderer_context_menu/render_view_context_menu.h
++++ b/chrome/browser/renderer_context_menu/render_view_context_menu.h
+@@ -64,6 +64,10 @@
+ class TemplateURL;
+ class ToastController;
+ 
++namespace lithium {
++class ContainerMenu;
++}  // namespace lithium
++
+ namespace content {
+ class NavigationHandle;
+ class RenderFrameHost;
+@@ -571,6 +575,8 @@
+   GURL current_url_;
+   GURL main_frame_url_;
+ 
++  std::unique_ptr<lithium::ContainerMenu> container_link_menu_;
++
+   ui::SimpleMenuModel profile_link_submenu_model_;
+   std::vector<base::FilePath> profile_link_paths_;
+   bool multiple_profiles_open_;
+--- a/chrome/browser/ui/tabs/BUILD.gn
++++ b/chrome/browser/ui/tabs/BUILD.gn
+@@ -196,6 +196,7 @@
+       "//components/contextual_tasks/public",
+       "//components/contextual_tasks/public:feature_list",
+       "//components/feed:feature_list",
++      "//lithium/browser/ui/containers",
+       "//third_party/omnibox_proto",
+     ]
+   }
+--- a/chrome/browser/ui/tabs/tab_menu_model.cc
++++ b/chrome/browser/ui/tabs/tab_menu_model.cc
+@@ -62,6 +62,7 @@
+ #include "content/public/browser/context_menu_params.h"
+ #include "content/public/browser/web_contents.h"
+ #include "extensions/buildflags/buildflags.h"
++#include "lithium/browser/ui/containers/container_menu.h"
+ #include "ui/base/l10n/l10n_util.h"
+ #include "ui/base/ui_base_features.h"
+ #include "ui/views/vector_icons.h"
+@@ -76,7 +77,13 @@
+ 
+ namespace {
+ constexpr int kTabMenuIconSize = 16;
++
++// The delegate of the tab menu only knows TabContextMenuCommands, so it must
++// not be asked about the submenus that Lithium adds.
++bool IsLithiumSubmenu(int command_id) {
++  return command_id == IDC_OPEN_IN_CONTAINER;
+ }
++}  // namespace
+ 
+ DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(TabMenuModel, kAddANoteTabMenuItem);
+ DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(TabMenuModel, kSplitTabsMenuItem);
+@@ -512,6 +519,12 @@
+     }
+   }
+ 
++  container_menu_ = lithium::ContainerMenu::CreateForTabs(tab_strip_, tabs);
++  if (container_menu_) {
++    AddSubMenuWithStringId(IDC_OPEN_IN_CONTAINER, IDS_CXMENU_OPEN_IN_CONTAINER,
++                           container_menu_->model());
++  }
++
+   AddSeparator(ui::NORMAL_SEPARATOR);
+   AddItemWithStringId(TabStripModel::CommandReload, IDS_TAB_CXMENU_RELOAD);
+ 
+@@ -723,6 +736,9 @@
+     return matcher->IsCommandIdChecked(GetCommandIdAt(index));
+   }
+ #endif
++  if (IsLithiumSubmenu(GetCommandIdAt(index))) {
++    return false;
++  }
+   return ui::SimpleMenuModel::IsItemCheckedAt(index);
+ }
+ 
+@@ -734,6 +750,9 @@
+     return matcher->IsCommandIdEnabled(GetCommandIdAt(index));
+   }
+ #endif
++  if (IsLithiumSubmenu(GetCommandIdAt(index))) {
++    return true;
++  }
+   return ui::SimpleMenuModel::IsEnabledAt(index);
+ }
+ 
+@@ -745,6 +764,9 @@
+     return matcher->IsCommandIdVisible(GetCommandIdAt(index));
+   }
+ #endif
++  if (IsLithiumSubmenu(GetCommandIdAt(index))) {
++    return true;
++  }
+   return ui::SimpleMenuModel::IsVisibleAt(index);
+ }
+ 
+--- a/chrome/browser/ui/tabs/tab_menu_model.h
++++ b/chrome/browser/ui/tabs/tab_menu_model.h
+@@ -24,6 +24,10 @@
+ class TabStripModel;
+ class TabMenuModelDelegate;
+ 
++namespace lithium {
++class ContainerMenu;
++}  // namespace lithium
++
+ // A menu model that builds the contents of the tab context menu. To make sure
+ // the menu reflects the real state of the tab a new TabMenuModel should be
+ // created each time the menu is shown.
+@@ -108,6 +112,7 @@
+   std::unique_ptr<ui::SimpleMenuModel> glic_tab_sub_menu_model_;
+   std::unique_ptr<ui::SimpleMenuModel> contextual_tasks_tab_sub_menu_model_;
+   std::unique_ptr<ui::SimpleMenuModel> send_tab_to_self_submenu_;
++  std::unique_ptr<lithium::ContainerMenu> container_menu_;
+ 
+   // `tab_strip_` needs to outlive this class.
+   raw_ptr<TabStripModel> tab_strip_;
+--- a/chrome/browser/ui/toolbar/BUILD.gn
++++ b/chrome/browser/ui/toolbar/BUILD.gn
+@@ -238,6 +238,7 @@
+       "//content/public/browser",
+       "//content/public/common",
+       "//extensions/common:extension_features",
++      "//lithium/browser/ui/containers",
+       "//media",
+       "//net",
+       "//ui/actions:actions_headers",
+--- a/chrome/browser/ui/toolbar/app_menu_model.cc
++++ b/chrome/browser/ui/toolbar/app_menu_model.cc
+@@ -158,6 +158,7 @@
+ #include "content/public/common/profiling.h"
+ #include "content/public/common/url_constants.h"
+ #include "extensions/common/extension_features.h"
++#include "lithium/browser/ui/containers/container_menu.h"
+ #include "media/base/media_switches.h"
+ #include "ui/actions/actions.h"
+ #include "ui/base/accelerators/menu_label_accelerator_util.h"
+@@ -2077,6 +2078,8 @@
+           IncognitoModePrefs::IncognitoModeType::kStandard);
+     case kOtherDeviceTabsMenuPlaceholder:
+       return base::FeatureList::IsEnabled(syncer::kCrossDeviceTabsInAppMenu);
++    case IDC_OPEN_IN_CONTAINER:
++      return true;
+     default:
+       return chrome::IsCommandEnabled(browser_, command_id);
+   }
+@@ -2171,6 +2174,13 @@
+       this, IDC_NEW_TAB, new_tab_string_id,
+       features::IsRoundedIconsEnabled() ? kTabIcon : kNewTabRefreshOldIcon);
+ 
++  container_menu_ = lithium::ContainerMenu::CreateForNewTab(browser_);
++  if (container_menu_) {
++    AddSubMenuWithStringIdAndVectorIcon(
++        this, IDC_OPEN_IN_CONTAINER, IDS_LITHIUM_NEW_TAB_IN_CONTAINER,
++        container_menu_->model(), vector_icons::kAccountCircleIcon);
++  }
++
+   AddItemWithStringIdAndVectorIcon(
+       this, IDC_NEW_WINDOW, IDS_NEW_WINDOW,
+       features::IsRoundedIconsEnabled() ? kNewWindowIcon : kNewWindowOldIcon);
+--- a/chrome/browser/ui/toolbar/app_menu_model.h
++++ b/chrome/browser/ui/toolbar/app_menu_model.h
+@@ -20,6 +20,10 @@
+ #include "ui/base/models/button_menu_item_model.h"
+ #include "ui/menus/simple_menu_model.h"
+ 
++namespace lithium {
++class ContainerMenu;
++}  // namespace lithium
++
+ class AppMenuIconController;
+ class BookmarkSubMenuModel;
+ class BrowserWindowInterface;
+@@ -426,6 +430,8 @@
+   // Other submenus.
+   std::vector<std::unique_ptr<ui::SimpleMenuModel>> sub_menus_;
+ 
++  std::unique_ptr<lithium::ContainerMenu> container_menu_;
++
+   raw_ptr<ui::AcceleratorProvider> provider_;  // weak
+ 
+   const raw_ptr<BrowserWindowInterface> browser_;  // weak
+--- a/chrome/browser/ui/views/location_bar/BUILD.gn
++++ b/chrome/browser/ui/views/location_bar/BUILD.gn
+@@ -192,6 +192,7 @@
+       "//extensions/browser",
+       "//extensions/common",
+       "//extensions/common:extension_features",
++      "//lithium/browser/ui/views/containers",
+       "//third_party/blink/public:buildflags",
+       "//third_party/blink/public/common",
+       "//ui/accessibility",
+--- a/chrome/browser/ui/views/location_bar/location_bar_view.cc
++++ b/chrome/browser/ui/views/location_bar/location_bar_view.cc
+@@ -124,6 +124,7 @@
+ #include "content/public/browser/render_widget_host_view.h"
+ #include "content/public/browser/web_contents.h"
+ #include "content/public/browser/web_contents_observer.h"
++#include "lithium/browser/ui/views/containers/container_chip.h"
+ #include "services/device/public/cpp/device_features.h"
+ #include "third_party/metrics_proto/omnibox_event.pb.h"
+ #include "third_party/skia/include/core/SkColor.h"
+@@ -556,6 +557,9 @@
+   ai_mode_hint_label->SetVisible(false);
+   ai_mode_hint_label_ = AddChildView(std::move(ai_mode_hint_label));
+ 
++  container_chip_ =
++      AddChildView(std::make_unique<lithium::ContainerChip>(browser_));
++
+   // Initialize the location entry. We do this to avoid a black flash which is
+   // visible when the location entry has just been initialized.
+   Update(nullptr);
+@@ -969,6 +973,9 @@
+   add_trailing_decoration(clear_all_button_, /*intra_item_padding=*/0,
+                           /*edge_padding=*/trailing_decorations_edge_padding);
+ 
++  add_trailing_decoration(container_chip_, /*intra_item_padding=*/0,
++                          /*edge_padding=*/trailing_decorations_edge_padding);
++
+   // Perform layout.
+   int entry_width = width();
+ 
+@@ -1099,6 +1106,7 @@
+     return;
+   }
+ 
++  container_chip_->Update(GetWebContents());
+   RefreshContentSettingViews();
+   RefreshPageActionIconViews();
+   if (!skip_redundant_updates) {
+@@ -1499,6 +1507,7 @@
+   for (ContentSettingImageView* content_setting_view : content_setting_views_) {
+     trailing_width += IncrementalMinimumWidth(content_setting_view);
+   }
++  trailing_width += IncrementalMinimumWidth(container_chip_);
+ 
+   return trailing_width;
+ }
+--- a/chrome/browser/ui/views/location_bar/location_bar_view.h
++++ b/chrome/browser/ui/views/location_bar/location_bar_view.h
+@@ -69,6 +69,10 @@
+ class SelectedKeywordView;
+ class PrefChangeRegistrar;
+ 
++namespace lithium {
++class ContainerChip;
++}  // namespace lithium
++
+ namespace page_actions {
+ class PageActionContainerView;
+ class PageActionController;
+@@ -639,6 +643,9 @@
+   // A label to show the AI Mode hint text.
+   raw_ptr<views::Label> ai_mode_hint_label_ = nullptr;
+ 
++  // Names the container of the current tab.
++  raw_ptr<lithium::ContainerChip> container_chip_ = nullptr;
++
+   // Animation to change whole location bar background color on hover.
+   gfx::SlideAnimation hover_animation_{this};
+ 
+--- a/chrome/browser/ui/views/tabs/BUILD.gn
++++ b/chrome/browser/ui/views/tabs/BUILD.gn
+@@ -290,6 +290,7 @@
+     "//chrome/common:chrome_features",
+     "//components/contextual_tasks/public:feature_list",
+     "//components/tabs:public",
++    "//lithium/browser/ui/views/containers",
+     "//skia",
+     "//ui/accessibility:ax_enums_mojo",
+     "//ui/base",
+--- a/chrome/browser/ui/views/tabs/common/BUILD.gn
++++ b/chrome/browser/ui/views/tabs/common/BUILD.gn
+@@ -152,6 +152,7 @@
+     "//components/tab_groups",
+     "//components/tabs:impl",
+     "//content/public/browser",
++    "//lithium/browser/ui/views/containers",
+     "//skia",
+     "//third_party/abseil-cpp:absl",
+     "//ui/accessibility:ax_base",
+--- a/chrome/browser/ui/views/tabs/common/tab_view.cc
++++ b/chrome/browser/ui/views/tabs/common/tab_view.cc
+@@ -64,6 +64,7 @@
+ #include "components/tabs/public/tab_collection_types.h"
+ #include "components/tabs/public/tab_interface.h"
+ #include "content/public/browser/navigation_controller.h"
++#include "lithium/browser/ui/views/containers/container_tab_indicator.h"
+ #include "third_party/skia/include/core/SkPath.h"
+ #include "third_party/skia/include/core/SkPathBuilder.h"
+ #include "third_party/skia/include/core/SkRRect.h"
+@@ -885,6 +886,15 @@
+ 
+   tab_styling()->PaintTab(canvas);
+ 
++  if (const tabs::TabInterface* const tab = GetTabInterface()) {
++    lithium::PaintContainerTabIndicator(
++        canvas, GetPath(),
++        orientation_ == TabStripOrientation::kVertical
++            ? lithium::ContainerIndicatorEdge::kLeft
++            : lithium::ContainerIndicatorEdge::kTop,
++        tab->GetContents());
++  }
++
+   views::View::OnPaint(canvas);
+ }
+ 
+--- a/chrome/browser/ui/views/tabs/shared/BUILD.gn
++++ b/chrome/browser/ui/views/tabs/shared/BUILD.gn
+@@ -63,6 +63,7 @@
+     "//chrome/browser/ui/views/toolbar",
+     "//components/prefs",
+     "//components/tabs:public",
++    "//lithium/browser/ui/containers",
+     "//ui/actions",
+     "//ui/base",
+     "//ui/base/interaction",
+--- a/chrome/browser/ui/views/tabs/shared/new_tab_button_menu_model.cc
++++ b/chrome/browser/ui/views/tabs/shared/new_tab_button_menu_model.cc
+@@ -19,6 +19,7 @@
+ #include "components/tab_groups/tab_group_id.h"
+ #include "components/tabs/public/tab_group.h"
+ #include "components/tabs/public/tab_interface.h"
++#include "lithium/browser/ui/containers/container_menu.h"
+ #include "ui/base/accelerators/accelerator.h"
+ #include "ui/base/interaction/element_identifier.h"
+ #include "ui/base/l10n/l10n_util.h"
+@@ -39,6 +40,13 @@
+   AddItemWithStringId(IDC_NEW_TAB, IDS_NEW_TAB_BUTTON_CXMENU_NEW_TAB);
+   SetElementIdentifierAt(GetIndexOfCommandId(IDC_NEW_TAB).value(), kNewTab);
+ 
++  container_menu_ = lithium::ContainerMenu::CreateForNewTab(browser_);
++  if (container_menu_) {
++    AddSubMenuWithStringId(IDC_OPEN_IN_CONTAINER,
++                           IDS_LITHIUM_NEW_TAB_IN_CONTAINER,
++                           container_menu_->model());
++  }
++
+   if (tab_strip_model->SupportsTabGroups()) {
+     AddNewTabInGroupItem();
+ 
+--- a/chrome/browser/ui/views/tabs/shared/new_tab_button_menu_model.h
++++ b/chrome/browser/ui/views/tabs/shared/new_tab_button_menu_model.h
+@@ -5,12 +5,18 @@
+ #ifndef CHROME_BROWSER_UI_VIEWS_TABS_SHARED_NEW_TAB_BUTTON_MENU_MODEL_H_
+ #define CHROME_BROWSER_UI_VIEWS_TABS_SHARED_NEW_TAB_BUTTON_MENU_MODEL_H_
+ 
++#include <memory>
++
+ #include "base/memory/raw_ptr.h"
+ #include "ui/base/interaction/element_identifier.h"
+ #include "ui/menus/simple_menu_model.h"
+ 
+ class BrowserWindowInterface;
+ 
++namespace lithium {
++class ContainerMenu;
++}  // namespace lithium
++
+ class NewTabButtonMenuModel : public ui::SimpleMenuModel,
+                               public ui::SimpleMenuModel::Delegate {
+  public:
+@@ -33,6 +39,7 @@
+   void AddNewSplitTabItem();
+ 
+   raw_ptr<BrowserWindowInterface> browser_;
++  std::unique_ptr<lithium::ContainerMenu> container_menu_;
+ };
+ 
+ #endif  // CHROME_BROWSER_UI_VIEWS_TABS_SHARED_NEW_TAB_BUTTON_MENU_MODEL_H_
+--- a/chrome/browser/ui/views/tabs/tab.cc
++++ b/chrome/browser/ui/views/tabs/tab.cc
+@@ -63,6 +63,7 @@
+ #include "components/tabs/public/tab_alert.h"
+ #include "components/tabs/public/tab_group.h"
+ #include "components/tabs/public/tab_interface.h"
++#include "lithium/browser/ui/views/containers/container_tab_indicator.h"
+ #include "third_party/skia/include/core/SkPath.h"
+ #include "ui/accessibility/ax_enums.mojom.h"
+ #include "ui/base/l10n/l10n_util.h"
+@@ -927,6 +928,15 @@
+ 
+ void Tab::OnPaint(gfx::Canvas* canvas) {
+   tab_style_views()->PaintTab(canvas);
++
++  if (const tabs::TabInterface* const tab = tab_handle_.Get()) {
++    lithium::PaintContainerTabIndicator(
++        canvas,
++        tab_style_views()->GetPath(
++            TabStyle::PathType::kHighlight, /*scale=*/1.0f,
++            {.render_units = TabStyle::RenderUnits::kDips}),
++        lithium::ContainerIndicatorEdge::kTop, tab->GetContents());
++  }
+ }
+ 
+ void Tab::AddedToWidget() {

@@ -4,31 +4,9 @@ You can obtain one at https://mozilla.org/MPL/2.0/.
 
 Copyright (c) 2025-2026, The Brave Authors
 Copyright (c) 2026, The Helium Authors
---- a/components/sessions/BUILD.gn
-+++ b/components/sessions/BUILD.gn
-@@ -43,6 +43,8 @@ if (use_blink && !(is_ios && target_plat
- 
-     deps = [
-       "//base",
-+      "//brave/components/containers/content/browser",
-+      "//brave/components/containers/core/common",
-       "//content/public/common",
-       "//ui/base",
-       "//url",
---- a/components/sync_sessions/synced_session.cc
-+++ b/components/sync_sessions/synced_session.cc
-@@ -103,7 +103,7 @@ sync_pb::TabNavigation SessionNavigation
-   // local storage: SessionStore does not enforce this so it is necessary to
-   // handle empty or invalid URLs here.
-   sync_data.set_virtual_url(navigation.virtual_url().is_valid()
--                                ? navigation.virtual_url().spec()
-+                                ? navigation.GetPrefixedVirtualURLSpec()
-                                 : std::string());
-   sync_data.set_referrer(navigation.referrer_url().is_valid()
-                              ? navigation.referrer_url().spec()
 --- a/chrome/browser/sessions/chrome_serialized_navigation_driver.cc
 +++ b/chrome/browser/sessions/chrome_serialized_navigation_driver.cc
-@@ -51,6 +51,7 @@ ChromeSerializedNavigationDriver::GetIns
+@@ -51,6 +51,7 @@
  
  void ChromeSerializedNavigationDriver::Sanitize(
      sessions::SerializedNavigationEntry* navigation) const {
@@ -36,6 +14,16 @@ Copyright (c) 2026, The Helium Authors
    content::Referrer old_referrer(
        navigation->referrer_url(),
        content::Referrer::ConvertToPolicy(navigation->referrer_policy()));
+--- a/chrome/browser/ui/BUILD.gn
++++ b/chrome/browser/ui/BUILD.gn
+@@ -490,6 +490,7 @@
+       ":browser_window_header",
+       ":tab_ui_helper",
+       "//base",
++      "//brave/components/containers/content/browser:tab_restore",
+       "//chrome/browser/apps/app_service",
+       "//chrome/browser/contextual_tasks:tab_restore",
+       "//chrome/browser/glic",
 --- a/chrome/browser/ui/browser_tabrestore.cc
 +++ b/chrome/browser/ui/browser_tabrestore.cc
 @@ -9,6 +9,7 @@
@@ -56,7 +44,7 @@ Copyright (c) 2026, The Helium Authors
  #include "third_party/blink/public/common/user_agent/user_agent_metadata.h"
  #include "ui/gfx/geometry/size.h"
  #include "ui/gfx/range/range.h"
-@@ -72,6 +75,19 @@ std::unique_ptr<WebContents> CreateResto
+@@ -72,6 +75,19 @@
        content::CreateMapWithDefaultSessionStorageNamespace(
            browser->GetProfile(), session_storage_namespace);
    WebContents::CreateParams create_params(browser->GetProfile());
@@ -76,6 +64,17 @@ Copyright (c) 2026, The Helium Authors
    create_params.initially_hidden = initially_hidden;
    create_params.desired_renderer_state =
        WebContents::CreateParams::kNoRendererProcess;
+--- a/components/sessions/BUILD.gn
++++ b/components/sessions/BUILD.gn
+@@ -43,6 +43,8 @@
+ 
+     deps = [
+       "//base",
++      "//brave/components/containers/content/browser",
++      "//brave/components/containers/core/common",
+       "//content/public/common",
+       "//ui/base",
+       "//url",
 --- a/components/sessions/content/content_serialized_navigation_builder.cc
 +++ b/components/sessions/content/content_serialized_navigation_builder.cc
 @@ -8,6 +8,9 @@
@@ -88,7 +87,7 @@ Copyright (c) 2026, The Helium Authors
  #include "components/sessions/content/content_record_password_state.h"
  #include "components/sessions/content/content_serialized_navigation_driver.h"
  #include "components/sessions/content/extended_info_handler.h"
-@@ -65,6 +68,17 @@ ContentSerializedNavigationBuilder::From
+@@ -65,6 +68,17 @@
        navigation.extended_info_map_[handler_entry.first] = value;
    }
  
@@ -106,7 +105,7 @@ Copyright (c) 2026, The Helium Authors
    return navigation;
  }
  
-@@ -231,6 +245,10 @@ ContentSerializedNavigationBuilder::ToNa
+@@ -231,6 +245,10 @@
    DCHECK_EQ(SerializedNavigationEntry::STATE_INVALID,
              navigation->blocked_state_);
  
@@ -130,7 +129,7 @@ Copyright (c) 2026, The Helium Authors
  #include "components/sessions/core/serialized_navigation_entry.h"
  #include "services/network/public/mojom/referrer_policy.mojom.h"
  #include "third_party/blink/public/common/page_state/page_state.h"
-@@ -57,16 +60,40 @@ int ContentSerializedNavigationDriver::G
+@@ -57,16 +60,40 @@
  std::string
  ContentSerializedNavigationDriver::GetSanitizedPageStateForPickle(
      const SerializedNavigationEntry* navigation) const {
@@ -177,7 +176,7 @@ Copyright (c) 2026, The Helium Authors
  std::string ContentSerializedNavigationDriver::StripReferrerFromPageState(
 --- a/components/sessions/core/serialized_navigation_entry.cc
 +++ b/components/sessions/core/serialized_navigation_entry.cc
-@@ -120,7 +120,7 @@ void SerializedNavigationEntry::WriteToP
+@@ -120,7 +120,7 @@
    int bytes_written = 0;
  
    WriteStringToPickle(pickle, &bytes_written, max_size,
@@ -198,7 +197,7 @@ Copyright (c) 2026, The Helium Authors
  #include <vector>
  
  #include "base/time/time.h"
-@@ -101,6 +103,23 @@ class SESSIONS_EXPORT SerializedNavigati
+@@ -101,6 +103,23 @@
    const GURL& virtual_url() const { return virtual_url_; }
    void set_virtual_url(const GURL& virtual_url) { virtual_url_ = virtual_url; }
  
@@ -222,7 +221,7 @@ Copyright (c) 2026, The Helium Authors
    const std::string& encoded_page_state() const { return encoded_page_state_; }
    void set_encoded_page_state(const std::string& encoded_page_state) {
      encoded_page_state_ = encoded_page_state;
-@@ -171,6 +190,8 @@ class SESSIONS_EXPORT SerializedNavigati
+@@ -171,6 +190,8 @@
    int http_status_code_ = 0;
    bool is_restored_ = false;          // Not persisted.
    std::vector<GURL> redirect_chain_;  // Not persisted.
@@ -231,9 +230,20 @@ Copyright (c) 2026, The Helium Authors
  
    // Additional information.
    BlockedState blocked_state_ = STATE_INVALID;
+--- a/components/sync_sessions/synced_session.cc
++++ b/components/sync_sessions/synced_session.cc
+@@ -103,7 +103,7 @@
+   // local storage: SessionStore does not enforce this so it is necessary to
+   // handle empty or invalid URLs here.
+   sync_data.set_virtual_url(navigation.virtual_url().is_valid()
+-                                ? navigation.virtual_url().spec()
++                                ? navigation.GetPrefixedVirtualURLSpec()
+                                 : std::string());
+   sync_data.set_referrer(navigation.referrer_url().is_valid()
+                              ? navigation.referrer_url().spec()
 --- a/content/browser/renderer_host/navigation_entry_impl.cc
 +++ b/content/browser/renderer_host/navigation_entry_impl.cc
-@@ -844,6 +844,23 @@ int64_t NavigationEntryImpl::GetMainFram
+@@ -844,6 +844,23 @@
    return frame_tree_->frame_entry->document_sequence_number();
  }
  
@@ -259,7 +269,7 @@ Copyright (c) 2026, The Helium Authors
  }
 --- a/content/browser/renderer_host/navigation_entry_impl.h
 +++ b/content/browser/renderer_host/navigation_entry_impl.h
-@@ -185,6 +185,10 @@ class CONTENT_EXPORT NavigationEntryImpl
+@@ -185,6 +185,10 @@
    bool GetRemoveExtraHeadersOnCrossOriginRedirect() const override;
    void SetRemoveExtraHeadersOnCrossOriginRedirect(bool value) override;
    int64_t GetMainFrameDocumentSequenceNumber() const override;
@@ -270,7 +280,7 @@ Copyright (c) 2026, The Helium Authors
  
    // Creates a copy of this NavigationEntryImpl that can be modified
    // independently from the original, but that shares FrameNavigationEntries.
-@@ -724,6 +728,10 @@ class CONTENT_EXPORT NavigationEntryImpl
+@@ -724,6 +728,10 @@
    // Information about a navigation transition. See the comments on the class
    // for details.
    NavigationTransitionData navigation_transition_data_;
@@ -291,7 +301,7 @@ Copyright (c) 2026, The Helium Authors
  
  #include "base/memory/ref_counted_memory.h"
  #include "base/supports_user_data.h"
-@@ -266,6 +267,14 @@ class NavigationEntry : public base::Sup
+@@ -266,6 +267,14 @@
    // This persists across same-document navigations and stays the same after
    // a history navigation to an already visited document.
    virtual int64_t GetMainFrameDocumentSequenceNumber() const = 0;
@@ -308,7 +318,7 @@ Copyright (c) 2026, The Helium Authors
  }  // namespace content
 --- a/third_party/blink/common/page_state/page_state.cc
 +++ b/third_party/blink/common/page_state/page_state.cc
-@@ -154,6 +154,28 @@ PageState PageState::RemoveScrollOffset(
+@@ -154,6 +154,28 @@
    return ToPageState(state);
  }
  
@@ -339,7 +349,7 @@ Copyright (c) 2026, The Helium Authors
      return *this;
 --- a/third_party/blink/public/common/page_state/page_state.h
 +++ b/third_party/blink/public/common/page_state/page_state.h
-@@ -60,6 +60,11 @@ class BLINK_COMMON_EXPORT PageState {
+@@ -60,6 +60,11 @@
    PageState RemoveScrollOffset() const;
    PageState RemoveReferrer() const;
  
@@ -351,13 +361,3 @@ Copyright (c) 2026, The Helium Authors
    // Support DCHECK_EQ(a, b), etc.
    bool operator==(const PageState& other) const { return this->Equals(other); }
  
---- a/chrome/browser/ui/BUILD.gn
-+++ b/chrome/browser/ui/BUILD.gn
-@@ -490,6 +490,7 @@ if (!is_android) {
-       ":browser_window_header",
-       ":tab_ui_helper",
-       "//base",
-+      "//brave/components/containers/content/browser:tab_restore",
-       "//chrome/browser/apps/app_service",
-       "//chrome/browser/contextual_tasks:tab_restore",
-       "//chrome/browser/glic",

@@ -1,0 +1,26 @@
+// Copyright 2026 The Lithium Authors
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+
+CANVAS_DIMENSIONS, 24,
+PATH_COLOR_ARGB, 0xFF, 0xD1, 0x2B, 0x45,
+ROUND_RECT, 0, 0, 24, 24, 4,
+NEW_PATH,
+PATH_COLOR_ARGB, 0xFF, 0xFF, 0xFF, 0xFF,
+MOVE_TO, 6, 6,
+LINE_TO, 9, 6,
+LINE_TO, 9, 15,
+LINE_TO, 13.5, 15,
+LINE_TO, 13.5, 18,
+LINE_TO, 6, 18,
+CLOSE,
+MOVE_TO, 15.5, 9.75,
+LINE_TO, 18.5, 9.75,
+LINE_TO, 18.5, 18,
+LINE_TO, 15.5, 18,
+CLOSE,
+MOVE_TO, 15.5, 6,
+LINE_TO, 18.5, 6,
+LINE_TO, 18.5, 8.5,
+LINE_TO, 15.5, 8.5,
+CLOSE

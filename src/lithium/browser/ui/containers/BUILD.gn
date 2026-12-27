@@ -1,0 +1,39 @@
+# Copyright 2026 The Lithium Authors
+# Use of this source code is governed by a BSD-style license that can be
+# found in the LICENSE file.
+
+# The dialogs declared in container_dialogs.h are implemented in
+# //lithium/browser/ui/views/containers.
+source_set("containers") {
+  sources = [
+    "container_dialogs.h",
+    "container_menu.cc",
+    "container_menu.h",
+    "container_util.cc",
+    "container_util.h",
+  ]
+
+  public_deps = [
+    "//base",
+    "//brave/browser/ui/containers",
+    "//brave/components/containers/core/browser",
+    "//brave/components/containers/core/mojom",
+    "//ui/base",
+    "//ui/menus",
+  ]
+
+  deps = [
+    "//brave/browser/containers",
+    "//brave/components/containers/content/browser",
+    "//brave/components/containers/core/common",
+    "//chrome/browser/profiles:profile",
+    "//chrome/browser/ui/browser_window",
+    "//chrome/browser/ui/navigator",
+    "//chrome/browser/ui/tabs:tab_strip",
+    "//chrome/common:constants",
+    "//components/tabs:public",
+    "//content/public/browser",
+    "//content/public/common",
+    "//url",
+  ]
+}

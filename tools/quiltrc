@@ -1,0 +1,11 @@
+# Settings for editing Lithium's patches with quilt. See docs/updating.md.
+#   export LITHIUM=/path/to/lithium
+#   quilt --quiltrc "$LITHIUM/tools/quiltrc" <command>
+QUILT_PATCHES="${LITHIUM:?set LITHIUM to the lithium repository}/patches"
+QUILT_SERIES="$QUILT_PATCHES/series"
+QUILT_NO_DIFF_INDEX=1
+QUILT_NO_DIFF_TIMESTAMPS=1
+QUILT_DIFF_ARGS="-p ab --no-timestamps --no-index --color=auto"
+QUILT_REFRESH_ARGS="-p ab --no-timestamps --no-index --sort"
+QUILT_PATCH_OPTS="--reject-format=unified"
+QUILT_DIFF_OPTS="-U3"

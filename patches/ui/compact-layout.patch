@@ -1,0 +1,439 @@
+--- a/chrome/browser/ui/layout_constants.cc
++++ b/chrome/browser/ui/layout_constants.cc
+@@ -29,12 +29,12 @@
+     case LayoutConstant::kBookmarkBarHeight: {
+       // The fixed margin ensures the bookmark buttons appear centered relative
+       // to the white space above and below.
+-      const int bookmark_bar_attached_vertical_margin = 6;
++      const int bookmark_bar_attached_vertical_margin = 4;
+       return GetLayoutConstant(LayoutConstant::kBookmarkBarButtonHeight) +
+              bookmark_bar_attached_vertical_margin;
+     }
+     case LayoutConstant::kBookmarkBarButtonHeight:
+-      return touch_ui ? 36 : 28;
++      return touch_ui ? 36 : 24;
+     case LayoutConstant::kBookmarkBarButtonPadding:
+       return GetLayoutConstant(LayoutConstant::kToolbarElementPadding);
+     case LayoutConstant::kBookmarkBarButtonImageLabelPadding:
+@@ -50,11 +50,11 @@
+     case LayoutConstant::kLocationBarBubbleAnchorVerticalInset:
+       return 1;
+     case LayoutConstant::kLocationBarChildInteriorPadding:
+-      return 3;
++      return 2;
+     case LayoutConstant::kLocationBarChildInternalSpacing:
+       return touch_ui ? 10 : 4;
+     case LayoutConstant::kLocationBarChildCornerRadius:
+-      return 12;
++      return 3;
+     case LayoutConstant::kLocationBarChipIconSize:
+       return 16;
+     case LayoutConstant::kLocationBarChipPadding:
+@@ -62,7 +62,7 @@
+     case LayoutConstant::kLocationBarElementPadding:
+       return touch_ui ? 3 : 2;
+     case LayoutConstant::kLocationBarPageInfoIconVerticalPadding:
+-      return touch_ui ? 3 : 5;
++      return touch_ui ? 3 : 2;
+     case LayoutConstant::kLocationBarPageInfoIconLabelExtraTrailingPadding:
+       return 4;
+     case LayoutConstant::kLocationBarPageInfoIconDangerousLeadingPadding:
+@@ -70,7 +70,7 @@
+     case LayoutConstant::kLocationBarPageInfoIconDangerousTrailingPadding:
+       return 10;
+     case LayoutConstant::kLocationBarLeadingDecorationEdgePadding:
+-      return 5;
++      return 2;
+     case LayoutConstant::kLocationBarLeadingDecorationInnerPadding:
+       return 8;
+     case LayoutConstant::kLocationBarInputIconIndent:
+@@ -82,13 +82,13 @@
+     case LayoutConstant::kLocationBarKeywordInputTextIndent:
+       return -9;
+     case LayoutConstant::kLocationBarTrailingDecorationEdgePadding:
+-      return touch_ui ? 3 : 12;
++      return touch_ui ? 3 : 4;
+     case LayoutConstant::kLocationBarTrailingDecorationAimEdgePadding:
+       return 5;
+     case LayoutConstant::kLocationBarTrailingDecorationInnerPadding:
+       return touch_ui ? 3 : 8;
+     case LayoutConstant::kLocationBarHeight:
+-      return touch_ui ? 36 : 34;
++      return touch_ui ? 36 : 28;
+     // LINT.IfChange(LocationBarIconSize)
+     case LayoutConstant::kLocationBarIconSize:
+       return touch_ui ? 20 : 16;
+@@ -114,18 +114,18 @@
+     case LayoutConstant::kTabCloseButtonSize:
+       return touch_ui ? 24 : (features::IsRoundedIconsEnabled() ? 14 : 16);
+     case LayoutConstant::kTabHeight:
+-      return 34 + GetLayoutConstant(LayoutConstant::kTabstripToolbarOverlap);
++      return 28 + GetLayoutConstant(LayoutConstant::kTabstripToolbarOverlap);
+     case LayoutConstant::kTabStripHeight:
+       return GetLayoutConstant(LayoutConstant::kTabHeight) +
+              GetLayoutConstant(LayoutConstant::kTabStripPadding);
+     case LayoutConstant::kTabStripPadding:
+-      return 6;
++      return 3;
+     case LayoutConstant::kTabSeparatorHeight:
+-      return touch_ui ? 24 : 20;
++      return touch_ui ? 24 : 16;
+     case LayoutConstant::kTabPreTitlePadding:
+       return 8;
+     case LayoutConstant::kTabVerticalPadding:
+-      return 6;
++      return 4;
+     case LayoutConstant::kTabHorizontalPadding:
+       return 8;
+     case LayoutConstant::kTabStackDistance:
+@@ -133,7 +133,7 @@
+     case LayoutConstant::kTabstripToolbarOverlap:
+       return 1;
+     case LayoutConstant::kToolbarButtonHeight:
+-      return touch_ui ? 48 : 34;
++      return touch_ui ? 48 : 28;
+     case LayoutConstant::kToolbarButtonIconSize:
+       return touch_ui ? kDefaultTouchableIconSize
+                       : kDefaultIconSizeChromeRefresh;
+@@ -142,19 +142,19 @@
+     case LayoutConstant::kToolbarDividerHeight:
+       return touch_ui ? 20 : 16;
+     case LayoutConstant::kToolbarDividerSpacing:
+-      return 9;
++      return 5;
+     case LayoutConstant::kToolbarDividerWidth:
+       return 2;
+     case LayoutConstant::kToolbarElementPadding:
+-      return touch_ui ? 0 : 4;
++      return touch_ui ? 0 : 2;
+     case LayoutConstant::kToolbarIconDefaultMargin:
+       return touch_ui ? 0 : 2;
+     case LayoutConstant::kToolbarButtonRefreshExpandedMargin:
+-      return 5;
++      return 3;
+     case LayoutConstant::kLocationBarMargin:
+-      return touch_ui ? 12 : 9;
++      return touch_ui ? 12 : 5;
+     case LayoutConstant::kSidePanelInset:
+-      return 8;
++      return 4;
+     case LayoutConstant::kPageInfoIconSize:
+       return 20;
+     case LayoutConstant::kDownloadIconSize:
+@@ -162,17 +162,17 @@
+     case LayoutConstant::kMainBackgroundRegionCornerRadius:
+     case LayoutConstant::kToolbarCornerRadius:
+     case LayoutConstant::kVerticalTabCornerRadius:
+-      return 8;
++      return 4;
+     case LayoutConstant::kVerticalTabHeight:
+-      return 30;
++      return 28;
+     case LayoutConstant::kVerticalTabPinnedHeight:
+-      return 32;
++      return 28;
+     case LayoutConstant::kVerticalTabMinWidth:
+       return 32;
+     case LayoutConstant::kVerticalTabStripHorizontalPadding:
+-      return 12;
++      return 8;
+     case LayoutConstant::kVerticalTabStripUncollapsedVerticalPadding:
+-      return 12;
++      return 8;
+     case LayoutConstant::kVerticalTabStripCollapsedVerticalPadding:
+       return 8;
+     case LayoutConstant::kVerticalTabStripComboButtonIconSize:
+@@ -186,9 +186,9 @@
+     case LayoutConstant::kVerticalTabStripTopButtonContainerHeight:
+       return 28;
+     case LayoutConstant::kVerticalTabStripNewTabButtonSize:
+-      return 32;
++      return 28;
+     case LayoutConstant::kVerticalTabStripCollapseButtonSize:
+-      return 32;
++      return 28;
+     case LayoutConstant::kVerticalTabStripTopContainerButtonSize:
+       return 28;
+     case LayoutConstant::kVerticalTabPinnedBorderThickness:
+@@ -227,13 +227,13 @@
+     }
+ 
+     case TOOLBAR_BUTTON:
+-      return gfx::Insets(touch_ui ? 12 : 7);
++      return gfx::Insets(touch_ui ? 12 : 4);
+ 
+     case BROWSER_APP_MENU_CHIP_PADDING:
+       if (touch_ui) {
+         return GetLayoutInsets(TOOLBAR_BUTTON);
+       } else {
+-        return gfx::Insets::TLBR(7, 4, 7, 6);
++        return gfx::Insets::TLBR(4, 4, 4, 6);
+       }
+ 
+     case WEB_APP_APP_MENU_CHIP_PADDING:
+@@ -246,11 +246,11 @@
+       if (touch_ui) {
+         return GetLayoutInsets(TOOLBAR_BUTTON);
+       } else {
+-        return gfx::Insets::TLBR(7, 10, 7, 4);
++        return gfx::Insets::TLBR(4, 8, 4, 4);
+       }
+ 
+     case TOOLBAR_INTERIOR_MARGIN:
+-      return touch_ui ? gfx::Insets::VH(4, 0) : gfx::Insets::VH(6, 6);
++      return touch_ui ? gfx::Insets::VH(4, 0) : gfx::Insets::VH(3, 4);
+ 
+     case WEBUI_TAB_STRIP_TOOLBAR_INTERIOR_MARGIN:
+       return gfx::Insets::VH(4, 0);
+--- a/chrome/browser/ui/tabs/tab_style.cc
++++ b/chrome/browser/ui/tabs/tab_style.cc
+@@ -47,7 +47,7 @@
+ }
+ 
+ int TabStyle::GetPinnedWidth(const bool is_split) const {
+-  constexpr int kTabPinnedContentWidth = 24;
++  constexpr int kTabPinnedContentWidth = 16;
+   const int standard_pinned_width = kTabPinnedContentWidth +
+                                     GetContentsInsets().left() +
+                                     GetContentsInsets().right();
+@@ -95,11 +95,11 @@
+ }
+ 
+ int TabStyle::GetTopCornerRadius() const {
+-  return 10;
++  return 4;
+ }
+ 
+ int TabStyle::GetBottomCornerRadius() const {
+-  return 12;
++  return 4;
+ }
+ 
+ int TabStyle::GetBottomExtensionWidth() const {
+--- a/chrome/browser/ui/views/frame/browser_frame_view_mac.mm
++++ b/chrome/browser/ui/views/frame/browser_frame_view_mac.mm
+@@ -482,11 +482,11 @@
+   // These are empirically determined; feel free to change them if they're
+   // not precise.
+   if (@available(macOS 26, *)) {
+-    result.bounds = gfx::RectF(12, 10, 62, 18);
+-    result.margins = gfx::OutsetsF::VH(10, 12);
++    result.bounds = gfx::RectF(8, 7, 62, 18);
++    result.margins = gfx::OutsetsF::VH(7, 8);
+   } else {
+-    result.bounds = gfx::RectF(20, 11, 54, 16);
+-    result.margins = gfx::OutsetsF::VH(11, 20);
++    result.bounds = gfx::RectF(20, 8, 54, 16);
++    result.margins = gfx::OutsetsF::VH(8, 12);
+   }
+   // LINT.ThenChange(//chrome/browser/ui/views/frame/immersive_mode_controller_mac.mm:MacTabStripInsets)
+ 
+--- a/chrome/browser/ui/views/frame/immersive_mode_controller_mac.mm
++++ b/chrome/browser/ui/views/frame/immersive_mode_controller_mac.mm
+@@ -246,7 +246,7 @@
+   // the Mac browser frame view, but not yet here.)
+   int right_left_inset = 0;
+   if (@available(macOS 26, *)) {
+-    right_left_inset = 74;
++    right_left_inset = 70;
+   } else {
+     right_left_inset = 66;
+   }
+--- a/chrome/browser/ui/views/location_bar/icon_label_bubble_view.cc
++++ b/chrome/browser/ui/views/location_bar/icon_label_bubble_view.cc
+@@ -602,7 +602,8 @@
+   if (radii_.has_value()) {
+     return radii_.value();
+   }
+-  return gfx::RoundedCornersF(GetPreferredSize().height() / 2);
++  return gfx::RoundedCornersF(
++      GetLayoutConstant(LayoutConstant::kLocationBarChildCornerRadius));
+ }
+ 
+ void IconLabelBubbleView::SetCornerRadii(const gfx::RoundedCornersF& radii) {
+--- a/chrome/browser/ui/views/tabs/common/horizontal_tab_style_views.cc
++++ b/chrome/browser/ui/views/tabs/common/horizontal_tab_style_views.cc
+@@ -224,6 +224,9 @@
+     extension_corner_radius -= 0.5f * stroke_adjustment;
+   }
+ 
++  // Tabs are boxes: their sides go straight down to the toolbar.
++  extension_corner_radius = 0;
++
+   float left_extension_corner_radius = extension_corner_radius;
+   if (delegate_->IsLeftSplitTab()) {
+     top_right_corner_radius = 0;
+--- a/chrome/browser/ui/views/tabs/common/tab_group_style.cc
++++ b/chrome/browser/ui/views/tabs/common/tab_group_style.cc
+@@ -20,13 +20,14 @@
+ 
+ constexpr int kHeaderChipVerticalInset = 2;
+ constexpr int kEmptyChipSize = 20;
+-constexpr int kFocusedChipHeight = 28;
+-constexpr int kCornerRadius = 6;
+-constexpr int kFocusedCornerRadius = 10;
++constexpr int kFocusedChipHeight = 24;
++constexpr int kCornerRadius = 4;
++constexpr int kFocusedCornerRadius = 4;
+ constexpr int kFocusedInnerCornerRadius = 2;
+-constexpr int kVerticalCornerRadius = 8;
++constexpr int kVerticalCornerRadius = 4;
+ constexpr int kVerticalHeaderChipHorizontalInset = 8;
+-constexpr int kTabGroupOverlapAdjustment = 2;
++// Negative, because tabs overlap by less than the space around a header.
++constexpr int kTabGroupOverlapAdjustment = -2;
+ constexpr gfx::Insets kFocusedHeaderChipInsets =
+     gfx::Insets::TLBR(6, 12, 6, 10);
+ constexpr gfx::Insets kFocusedUnfocusChipInsets =
+--- a/chrome/browser/ui/views/tabs/tab_strip_control_button.cc
++++ b/chrome/browser/ui/views/tabs/tab_strip_control_button.cc
+@@ -61,7 +61,7 @@
+ }  // namespace
+ 
+ const int TabStripControlButton::kIconSize = 16;
+-const gfx::Size TabStripControlButton::kButtonSize{28, 28};
++const gfx::Size TabStripControlButton::kButtonSize{24, 24};
+ 
+ TabStripControlButton::TabStripControlButton(
+     BrowserWindowInterface* browser_window_interface,
+@@ -203,7 +203,7 @@
+ }
+ 
+ int TabStripControlButton::GetCornerRadius() const {
+-  return TabStripControlButton::kButtonSize.width() / 2;
++  return 4;
+ }
+ 
+ int TabStripControlButton::GetFlatCornerRadius() const {
+--- a/chrome/browser/ui/views/toolbar/toolbar_button.cc
++++ b/chrome/browser/ui/views/toolbar/toolbar_button.cc
+@@ -114,8 +114,8 @@
+       tab_strip_model_(tab_strip_model),
+       trigger_menu_on_long_press_(trigger_menu_on_long_press),
+       highlight_color_animation_(this) {
+-  ConfigureInkDrop(
+-      this, std::make_unique<ToolbarButtonHighlightPathGenerator>(this));
++  ConfigureInkDrop(this,
++                   std::make_unique<ToolbarButtonHighlightPathGenerator>(this));
+ 
+   set_context_menu_controller(this);
+ 
+@@ -237,9 +237,9 @@
+     SetBorder(views::CreateEmptyBorder(target_insets));
+   }
+ 
+-  // Update spacing on the outer-side of the label to match the current
+-  // highlight radius.
+-  SetLabelSideSpacing(highlight_radius / 2);
++  // Keep the label clear of the edge of the button.
++  SetLabelSideSpacing(GetLayoutConstant(LayoutConstant::kLocationBarHeight) /
++                      4);
+ }
+ 
+ SkColor ToolbarButton::GetForegroundColor(ButtonState state) const {
+--- a/chrome/browser/ui/views/toolbar/toolbar_chip_button.cc
++++ b/chrome/browser/ui/views/toolbar/toolbar_chip_button.cc
+@@ -95,7 +95,8 @@
+ 
+   // Update spacing on the outer-side of the label to match the current
+   // corner radius.
+-  SetLabelSideSpacing(rounded_corner_radius / 2);
++  SetLabelSideSpacing(GetLayoutConstant(LayoutConstant::kLocationBarHeight) /
++                      4);
+ }
+ 
+ BEGIN_METADATA(ToolbarChipButton)
+--- a/components/remote_cocoa/app_shim/browser_native_widget_window_mac.mm
++++ b/components/remote_cocoa/app_shim/browser_native_widget_window_mac.mm
+@@ -13,6 +13,10 @@
+ namespace {
+ // Workaround for https://crbug.com/1369643
+ const double kThinControllerHeight = 0.5;
++
++// Space between the window buttons and the top and left edge of the window.
++// The buttons are 14 high and centered in Lithium's 32 high tab strip.
++constexpr CGFloat kTrafficLightInset = 9.0;
+ }  // namespace
+ @interface NSWindow (PrivateBrowserNativeWidgetAPI)
+ + (Class)frameViewClassForStyleMask:(NSUInteger)windowStyle;
+@@ -73,7 +77,7 @@
+     // On macOS 26, position the leading window widget the same distance from
+     // the leading edge of the window as it is from the top of the window. That
+     // way the window corner can be adjusted to make the widget concentric.
+-    return 13.0;
++    return kTrafficLightInset;
+   }
+   return [super _minXTitlebarWidgetInset];
+ }
+@@ -84,8 +88,7 @@
+ // _getCachedWindowCornerRadius.
+ - (CGFloat)_getCachedWindowCornerRadius {
+   if (@available(macOS 26, *)) {
+-    return 13.0 /* widget position from top and left */ +
+-           7.0 /* widget radius */;
++    return kTrafficLightInset + 7.0 /* widget radius */;
+   }
+   // Don't mess with the window radius before macOS 26, as concentricity was not
+   // a design element for those releases.
+--- a/ui/views/controls/highlight_path_generator.cc
++++ b/ui/views/controls/highlight_path_generator.cc
+@@ -108,7 +108,8 @@
+ std::optional<gfx::RRectF> PillHighlightPathGenerator::GetRoundRect(
+     const gfx::RectF& rect) {
+   gfx::RectF bounds = rect;
+-  const float corner_radius = std::min(bounds.width(), bounds.height()) / 2.f;
++  const float corner_radius =
++      std::min({4.f, bounds.width() / 2.f, bounds.height() / 2.f});
+   return gfx::RRectF(bounds, corner_radius);
+ }
+ 
+--- a/ui/views/layout/layout_provider.cc
++++ b/ui/views/layout/layout_provider.cc
+@@ -18,6 +18,10 @@
+ 
+ namespace {
+ 
++// Buttons, text fields and the address bar are boxes with slightly rounded
++// corners, never pills.
++constexpr int kMaxControlCornerRadius = 4;
++
+ LayoutProvider* g_layout_delegate = nullptr;
+ 
+ }  // namespace
+@@ -197,9 +201,10 @@
+     case Emphasis::kMedium:
+       return 4;
+     case Emphasis::kHigh:
+-      return 8;
++      return 6;
+     case Emphasis::kMaximum:
+-      return std::min(size.width(), size.height()) / 2;
++      return std::min(
++          {kMaxControlCornerRadius, size.width() / 2, size.height() / 2});
+   }
+ }
+ 
+@@ -247,17 +252,17 @@
+                                           const gfx::Size& size) const {
+   switch (token) {
+     case ShapeSysTokens::kXSmall:
+-      return 4;
++      return 3;
+     case ShapeSysTokens::kSmall:
+-      return 8;
++      return 4;
+     case ShapeSysTokens::kMediumSmall:
+-      return 12;
+     case ShapeSysTokens::kMedium:
+-      return 16;
++      return 6;
+     case ShapeSysTokens::kLarge:
+-      return 24;
++      return 8;
+     case ShapeSysTokens::kFull:
+-      return std::min(size.width(), size.height()) / 2;
++      return std::min(
++          {kMaxControlCornerRadius, size.width() / 2, size.height() / 2});
+     default:
+       return 0;
+   }

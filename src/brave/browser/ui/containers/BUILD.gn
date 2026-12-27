@@ -28,17 +28,7 @@ source_set("containers") {
     "//chrome/app:generated_resources",
     "//chrome/app/vector_icons",
     "//components/vector_icons",
-    "//chrome/browser/ui/browser_window",
     "//ui/base",
     "//ui/menus",
   ]
-
-  # The bookmark menu delegate needs Brave's browser commands; Helium has
-  # its own containers menus in //chrome/browser/ui/containers.
-  if (!is_android) {
-    deps += [
-      "//chrome/browser/ui:chrome_pages",
-      "//chrome/common",
-    ]
-  }
 }

@@ -50,6 +50,11 @@ NEEDED = {
         'src/third_party/typescript/mac-arm64/src',
         'src/ui/gl/resources/angle-metal',
     ],
+    'third_party/dawn': [
+        'tools/golang/linux-amd64',
+        'tools/golang/mac-amd64',
+        'tools/golang/mac-arm64',
+    ],
     'third_party/devtools-frontend/src': [
         'third_party/esbuild',
     ],

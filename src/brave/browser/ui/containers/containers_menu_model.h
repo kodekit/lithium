@@ -15,8 +15,6 @@
 #include "brave/components/containers/core/mojom/containers.mojom.h"
 #include "ui/menus/simple_menu_model.h"
 
-class BrowserWindowInterface;
-
 namespace containers {
 
 namespace test {
@@ -43,7 +41,7 @@ class ContainersMenuModel : public ui::SimpleMenuModel,
     // Whether "No container" is checked, which by default it is when no
     // container is.
     virtual bool IsNoContainerChecked();
-    virtual BrowserWindowInterface* GetBrowserToOpenSettings() = 0;
+    virtual void OnManageContainersSelected() = 0;
     virtual float GetScaleFactor() = 0;
   };
 
@@ -61,7 +59,6 @@ class ContainersMenuModel : public ui::SimpleMenuModel,
   ContainersMenuModel(Delegate& delegate, std::vector<ContainerModel> items);
 
   void BuildMenuItems();
-  void OpenContainerSettingsPage();
   void ContainerSelected(int command_id);
 
   int CommandIdToItemIndex(int command_id) const;

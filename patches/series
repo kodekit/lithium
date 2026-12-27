@@ -2,3 +2,6 @@ containers/brave-core.patch
 containers/brave-sessions.patch
 containers/brave-command-line.patch
 containers/brave-pinned-tabs.patch
+containers/lithium-ui.patch
+branding/lithium.patch
+ui/compact-layout.patch

@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Strings for the features Lithium adds. Part of generated_resources.grd. -->
+<grit-part>
+  <!-- Containers -->
+  <if expr="not use_titlecase">
+    <message name="IDS_LITHIUM_NEW_TAB_IN_CONTAINER" desc="Menu item that opens a submenu with the containers a new tab can be opened in.">
+      New tab in container
+    </message>
+    <message name="IDS_LITHIUM_ADD_CONTAINER_BUTTON" desc="Button in the Containers dialog that opens a form for a new container.">
+      Add container…
+    </message>
+    <message name="IDS_LITHIUM_ADD_CONTAINER_TITLE" desc="Title of the form for a new container.">
+      Add container
+    </message>
+    <message name="IDS_LITHIUM_EDIT_CONTAINER_TITLE" desc="Title of the form for changing a container.">
+      Edit container
+    </message>
+  </if>
+  <if expr="use_titlecase">
+    <message name="IDS_LITHIUM_NEW_TAB_IN_CONTAINER" desc="Menu item that opens a submenu with the containers a new tab can be opened in. In Title Case.">
+      New Tab in Container
+    </message>
+    <message name="IDS_LITHIUM_ADD_CONTAINER_BUTTON" desc="Button in the Containers dialog that opens a form for a new container. In Title Case.">
+      Add Container…
+    </message>
+    <message name="IDS_LITHIUM_ADD_CONTAINER_TITLE" desc="Title of the form for a new container. In Title Case.">
+      Add Container
+    </message>
+    <message name="IDS_LITHIUM_EDIT_CONTAINER_TITLE" desc="Title of the form for changing a container. In Title Case.">
+      Edit Container
+    </message>
+  </if>
+  <message name="IDS_LITHIUM_CONTAINERS_TITLE" desc="Title of the dialog that lists the containers.">
+    Containers
+  </message>
+  <message name="IDS_LITHIUM_CONTAINERS_DESCRIPTION" desc="Explains containers at the top of the Containers dialog.">
+    Each container keeps its own cookies, sign-ins and site data, so you can use several accounts on the same site at once.
+  </message>
+  <message name="IDS_LITHIUM_CONTAINERS_EMPTY" desc="Shown in the Containers dialog when the list is empty.">
+    You have no containers yet.
+  </message>
+  <message name="IDS_LITHIUM_CONTAINER_NAME_LABEL" desc="Label of the name field in the container form.">
+    Name
+  </message>
+  <message name="IDS_LITHIUM_CONTAINER_COLOR_LABEL" desc="Label of the color choices in the container form.">
+    Color
+  </message>
+  <message name="IDS_LITHIUM_CONTAINER_ICON_LABEL" desc="Label of the icon choices in the container form.">
+    Icon
+  </message>
+  <message name="IDS_LITHIUM_EDIT_CONTAINER_TOOLTIP" desc="Tooltip of the button that edits one container in the Containers dialog.">
+    Edit <ph name="CONTAINER_NAME">$1<ex>Work</ex></ph>
+  </message>
+  <message name="IDS_LITHIUM_DELETE_CONTAINER_TOOLTIP" desc="Tooltip of the button that deletes one container in the Containers dialog.">
+    Delete <ph name="CONTAINER_NAME">$1<ex>Work</ex></ph>
+  </message>
+  <message name="IDS_LITHIUM_DELETE_CONTAINER_TITLE" desc="Title of the dialog that asks before a container is deleted.">
+    Delete “<ph name="CONTAINER_NAME">$1<ex>Work</ex></ph>”?
+  </message>
+  <message name="IDS_LITHIUM_DELETE_CONTAINER_BODY" desc="Text of the dialog that asks before a container is deleted.">
+    Tabs already open in this container stay open. Its cookies and site data are erased the next time you start Lithium with no tabs left in it.
+  </message>
+  <message name="IDS_LITHIUM_DELETE_BUTTON" desc="Button that confirms deleting a container or a workspace.">
+    Delete
+  </message>
+  <message name="IDS_LITHIUM_CONTAINER_CHIP_TOOLTIP" desc="Tooltip and accessible name of the address bar label that names the container the tab is in.">
+    This tab is in the container “<ph name="CONTAINER_NAME">$1<ex>Work</ex></ph>”
+  </message>
+  <message name="IDS_LITHIUM_CONTAINER_ICON_PERSONAL" desc="Name of a container icon: a person.">
+    Person
+  </message>
+  <message name="IDS_LITHIUM_CONTAINER_ICON_WORK" desc="Name of a container icon: a briefcase.">
+    Briefcase
+  </message>
+  <message name="IDS_LITHIUM_CONTAINER_ICON_SHOPPING" desc="Name of a container icon: a shopping bag.">
+    Shopping bag
+  </message>
+  <message name="IDS_LITHIUM_CONTAINER_ICON_SOCIAL" desc="Name of a container icon: a group of people.">
+    People
+  </message>
+  <message name="IDS_LITHIUM_CONTAINER_ICON_EVENTS" desc="Name of a container icon: a clock or calendar.">
+    Events
+  </message>
+  <message name="IDS_LITHIUM_CONTAINER_ICON_BANKING" desc="Name of a container icon: a bank card.">
+    Bank card
+  </message>
+  <message name="IDS_LITHIUM_CONTAINER_ICON_STAR" desc="Name of a container icon: a star.">
+    Star
+  </message>
+  <message name="IDS_LITHIUM_CONTAINER_ICON_TRAVEL" desc="Name of a container icon: an airplane.">
+    Airplane
+  </message>
+  <message name="IDS_LITHIUM_CONTAINER_ICON_SCHOOL" desc="Name of a container icon: a light bulb.">
+    Light bulb
+  </message>
+  <message name="IDS_LITHIUM_CONTAINER_ICON_PRIVATE" desc="Name of a container icon: a hat and glasses.">
+    Hat and glasses
+  </message>
+  <message name="IDS_LITHIUM_CONTAINER_ICON_MESSAGING" desc="Name of a container icon: an envelope.">
+    Envelope
+  </message>
+</grit-part>

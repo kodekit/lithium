@@ -155,7 +155,7 @@ const gfx::VectorIcon& GetVectorIconFromIconType(mojom::Icon icon) {
     case mojom::Icon::kStar:
       return kStarIcon;
     case mojom::Icon::kTravel:
-      return kContainerFlightIcon;
+      return vector_icons::kFlightIcon;
     case mojom::Icon::kSchool:
       return vector_icons::kLightbulb2Icon;
     case mojom::Icon::kPrivate:

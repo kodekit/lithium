@@ -1,0 +1,51 @@
+# Copyright 2026 The Lithium Authors
+# Use of this source code is governed by a BSD-style license that can be
+# found in the LICENSE file.
+
+source_set("containers") {
+  sources = [
+    "choice_row.cc",
+    "choice_row.h",
+    "container_chip.cc",
+    "container_chip.h",
+    "container_dialogs.cc",
+    "container_icon.cc",
+    "container_icon.h",
+    "container_tab_indicator.cc",
+    "container_tab_indicator.h",
+  ]
+
+  public_deps = [
+    "//base",
+    "//brave/components/containers/core/mojom",
+    "//skia",
+    "//ui/base",
+    "//ui/base/metadata",
+    "//ui/views",
+  ]
+
+  deps = [
+    "//brave/browser/ui/containers",
+    "//brave/components/containers/core/browser",
+    "//brave/components/containers/core/common",
+    "//cc/paint",
+    "//chrome/app:generated_resources",
+    "//chrome/browser/profiles:profile",
+    "//chrome/browser/ui/browser_window",
+    "//chrome/browser/ui/color:color_headers",
+    "//chrome/browser/ui/dialogs:browser_dialogs",
+    "//chrome/browser/ui/tabs:tab_strip",
+    "//components/prefs",
+    "//components/strings",
+    "//components/tab_groups",
+    "//components/tabs:public",
+    "//components/vector_icons",
+    "//content/public/browser",
+    "//lithium/browser/ui/containers",
+    "//ui/accessibility:ax_base",
+    "//ui/color",
+    "//ui/gfx",
+    "//ui/gfx/geometry",
+    "//ui/gfx/geometry:geometry_skia",
+  ]
+}

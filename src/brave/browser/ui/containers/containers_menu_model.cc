@@ -11,8 +11,6 @@
 #include "base/strings/utf_string_conversions.h"
 #include "brave/browser/ui/containers/container_model.h"
 #include "chrome/app/chrome_command_ids.h"
-#include "chrome/browser/ui/chrome_pages.h"
-#include "chrome/common/webui_url_constants.h"
 #include "chrome/grit/generated_resources.h"
 
 #if BUILDFLAG(IS_MAC)
@@ -88,7 +86,7 @@ void ContainersMenuModel::BuildMenuItems() {
   // 4. Add an item to create a new temporary container.
   AddItemWithStringId(IDC_NEW_TEMPORARY_CONTAINER,
                       IDS_CXMENU_NEW_TEMPORARY_CONTAINER);
-  // 5. Add an item to open settings page.
+  // 5. Add an item to open the management dialog.
   AddItemWithStringId(IDC_OPEN_CONTAINERS_SETTING,
                       IDS_CXMENU_OPEN_CONTAINERS_SETTINGS);
 }
@@ -106,18 +104,12 @@ void ContainersMenuModel::ExecuteCommand(int command_id, int event_flags) {
   }
 
   if (command_id == IDC_OPEN_CONTAINERS_SETTING) {
-    // Open the containers settings page
-    OpenContainerSettingsPage();
+    delegate_->OnManageContainersSelected();
     return;
   }
 
   // Set the selected container ID.
   ContainerSelected(command_id);
-}
-
-void ContainersMenuModel::OpenContainerSettingsPage() {
-  chrome::ShowSettingsSubPage(delegate_->GetBrowserToOpenSettings(),
-                              chrome::kPeopleSubPage);
 }
 
 void ContainersMenuModel::ContainerSelected(int command_id) {

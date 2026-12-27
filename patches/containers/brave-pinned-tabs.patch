@@ -15,7 +15,7 @@ Copyright (c) 2026, The Helium Authors
  #include "chrome/browser/profiles/profile.h"
  #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
  #include "chrome/browser/ui/browser_window/public/browser_window_interface_iterator.h"
-@@ -49,6 +51,8 @@ void EncodePinnedTabs(BrowserWindowInter
+@@ -49,6 +51,8 @@
          web_contents->GetController().GetLastCommittedEntry();
      if (entry) {
        serialized_tabs.Append(EncodeTab(entry->GetURL()));
@@ -24,7 +24,7 @@ Copyright (c) 2026, The Helium Authors
      }
    }
  }
-@@ -120,6 +124,12 @@ StartupTabs PinnedTabCodec::ReadPinnedTa
+@@ -120,6 +124,12 @@
      }
      std::optional<StartupTab> tab = DecodeTab(serialized_tab.GetDict());
      if (tab.has_value()) {
