@@ -41,7 +41,7 @@ void OpenLink(const GURL& url,
   OpenInContainer(browser, url,
                   {.container = container,
                    .disposition = WindowOpenDisposition::kNewBackgroundTab,
-                   .initiator_origin = &initiator_origin});
+                   .initiator_origin = initiator_origin});
 }
 
 void OpenCopies(const std::vector<tabs::TabHandle>& tabs,

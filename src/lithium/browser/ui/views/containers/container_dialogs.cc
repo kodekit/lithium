@@ -23,10 +23,13 @@
 #include "brave/components/containers/core/browser/default_containers_list.h"
 #include "brave/components/containers/core/browser/prefs.h"
 #include "brave/components/containers/core/mojom/containers.mojom.h"
+#include "chrome/app/vector_icons/vector_icons.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
 #include "chrome/browser/ui/dialogs/browser_dialogs.h"
 #include "chrome/grit/generated_resources.h"
+#include "components/prefs/pref_service.h"
+#include "components/strings/grit/components_strings.h"
 #include "components/tab_groups/tab_group_color.h"
 #include "components/vector_icons/vector_icons.h"
 #include "lithium/browser/ui/views/containers/choice_row.h"
@@ -356,7 +359,7 @@ std::unique_ptr<views::View> CreateListRow(
   };
   add_button(vector_icons::kEditIcon, IDS_LITHIUM_EDIT_CONTAINER_TOOLTIP,
              &ShowEditDialog);
-  add_button(vector_icons::kDeleteIcon, IDS_LITHIUM_DELETE_CONTAINER_TOOLTIP,
+  add_button(kDeleteIcon, IDS_LITHIUM_DELETE_CONTAINER_TOOLTIP,
              &ShowDeleteDialog);
   return row;
 }

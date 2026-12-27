@@ -11,6 +11,7 @@
 #include "brave/components/containers/core/browser/container_specifier.h"
 #include "brave/components/containers/core/mojom/containers.mojom.h"
 #include "ui/base/window_open_disposition.h"
+#include "url/origin.h"
 
 class BrowserWindowInterface;
 class GURL;
@@ -19,10 +20,6 @@ class Profile;
 namespace content {
 class WebContents;
 }  // namespace content
-
-namespace url {
-class Origin;
-}  // namespace url
 
 namespace lithium {
 
@@ -44,8 +41,8 @@ struct OpenInContainerOptions {
   // An empty specifier opens the page outside of any container.
   containers::ContainerSpecifier container;
   WindowOpenDisposition disposition = WindowOpenDisposition::kNewForegroundTab;
-  // The page a link was on. Null for pages opened by the user.
-  const url::Origin* initiator_origin = nullptr;
+  // The page a link was on. Not set for pages opened by the user.
+  std::optional<url::Origin> initiator_origin;
   // Where in the tab strip to insert the tab.
   std::optional<int> index;
 };

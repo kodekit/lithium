@@ -30,6 +30,7 @@ source_set("containers") {
     "//brave/components/containers/core/common",
     "//cc/paint",
     "//chrome/app:generated_resources",
+    "//chrome/app/vector_icons",
     "//chrome/browser/profiles:profile",
     "//chrome/browser/ui/browser_window",
     "//chrome/browser/ui/color:color_headers",

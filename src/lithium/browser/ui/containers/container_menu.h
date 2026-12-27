@@ -14,14 +14,11 @@
 #include "base/memory/weak_ptr.h"
 #include "brave/browser/ui/containers/containers_menu_model.h"
 #include "brave/components/containers/core/browser/container_specifier.h"
+#include "components/tabs/public/tab_interface.h"
 
 class BrowserWindowInterface;
 class GURL;
 class TabStripModel;
-
-namespace tabs {
-class TabHandle;
-}  // namespace tabs
 
 namespace ui {
 class MenuModel;
