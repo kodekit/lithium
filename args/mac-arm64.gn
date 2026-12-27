@@ -1,0 +1,8 @@
+# Release build for Apple silicon Macs.
+target_cpu = "arm64"
+is_official_build = true
+chrome_pgo_phase = 2
+use_thin_lto = false
+is_cfi = false
+enable_dsyms = false
+enable_stripping = false

@@ -1,0 +1,17 @@
+# GN arguments shared by every Lithium build.
+is_debug = false
+symbol_level = 0
+blink_symbol_level = 0
+v8_symbol_level = 0
+
+# Video and audio formats that ordinary websites expect (H.264, AAC, MP3).
+proprietary_codecs = true
+ffmpeg_branding = "Chrome"
+enable_widevine = true
+
+# Behave like the released browser, not like Chromium's own test bots.
+disable_fieldtrial_testing_config = true
+
+# ninja is enough; siso only helps with Google's remote build servers.
+use_siso = false
+use_remoteexec = false

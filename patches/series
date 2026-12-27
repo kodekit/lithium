@@ -1,0 +1,4 @@
+containers/brave-core.patch
+containers/brave-sessions.patch
+containers/brave-command-line.patch
+containers/brave-pinned-tabs.patch

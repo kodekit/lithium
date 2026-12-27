@@ -1,0 +1,124 @@
+name: Build macOS
+
+# Start a build by hand from the Actions tab, by pushing a tag such as v1.0,
+# or by changing .github/build-request on a branch.
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+    branches: ['**']
+    paths: ['.github/build-request']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-mac-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  ARGS: mac-x64
+  CPU: x64
+  CCACHE_SLOPPINESS: time_macros,include_file_mtime,include_file_ctime
+  CCACHE_DEPEND: 'true'
+  CCACHE_MAXSIZE: 20G
+
+jobs:
+  compile:
+    name: Compile ${{ matrix.shard }}/5
+    runs-on: macos-26
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5]
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/ccache-${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: brew install --quiet ccache
+      - uses: actions/cache/restore@v4
+        with:
+          path: ccache-${{ matrix.shard }}
+          key: mac-x64-${{ matrix.shard }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: mac-x64-${{ matrix.shard }}-
+      - run: tools/fetch.py build/src --target-cpu "$CPU"
+      - run: rm -rf build/downloads
+      - run: tools/apply.py build/src
+      - run: ccache --zero-stats
+      - name: Compile
+        run: >
+          tools/build.py build/src --args "$ARGS"
+          --shard ${{ matrix.shard }}/5 --minutes 290 --keep-going 0
+      - if: always()
+        run: ccache --show-stats --verbose; df -h /
+      - if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ccache-${{ matrix.shard }}
+          key: mac-x64-${{ matrix.shard }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+  package:
+    name: Link and package
+    needs: compile
+    if: ${{ !cancelled() }}
+    runs-on: macos-26
+    timeout-minutes: 355
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/ccache
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: brew install --quiet ccache
+      - uses: actions/cache/restore@v4
+        with:
+          path: ccache-1
+          key: mac-x64-1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: mac-x64-1-
+      - uses: actions/cache/restore@v4
+        with:
+          path: ccache-2
+          key: mac-x64-2-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: mac-x64-2-
+      - uses: actions/cache/restore@v4
+        with:
+          path: ccache-3
+          key: mac-x64-3-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: mac-x64-3-
+      - uses: actions/cache/restore@v4
+        with:
+          path: ccache-4
+          key: mac-x64-4-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: mac-x64-4-
+      - uses: actions/cache/restore@v4
+        with:
+          path: ccache-5
+          key: mac-x64-5-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: mac-x64-5-
+      - name: Merge the caches
+        run: |
+          mkdir -p ccache
+          for part in ccache-[1-5]; do
+            [ -d "$part" ] || continue
+            rsync -a "$part/" ccache/
+            rm -rf "$part"
+          done
+          ccache --cleanup
+          ccache --zero-stats
+      - run: tools/fetch.py build/src --target-cpu "$CPU"
+      - run: rm -rf build/downloads
+      - run: tools/apply.py build/src
+      - run: tools/build.py build/src --args "$ARGS" --minutes 320 --keep-going 20
+      - if: always()
+        run: ccache --show-stats --verbose; df -h /
+      - run: tools/package_dmg.sh build/src Lithium-macos-x64.dmg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Lithium-macos-x64
+          path: Lithium-macos-x64.dmg
+          compression-level: 0

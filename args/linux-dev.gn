@@ -1,0 +1,9 @@
+# Development build used to check changes on Linux.
+target_cpu = "x64"
+is_official_build = false
+is_component_build = true
+dcheck_always_on = true
+use_mold = false
+use_vaapi = false
+enable_vr = false
+treat_warnings_as_errors = false
