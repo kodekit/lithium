@@ -100,6 +100,11 @@ jobs:
           path: ccache-5
           key: mac-x64-5-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: mac-x64-5-
+      - uses: actions/cache/restore@v4
+        with:
+          path: ccache
+          key: mac-x64-package-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: mac-x64-package-
       - name: Merge the caches
         run: |
           mkdir -p ccache
@@ -116,6 +121,12 @@ jobs:
       - run: tools/build.py build/src --args "$ARGS" --minutes 320 --keep-going 20
       - if: always()
         run: ccache --show-stats --verbose; df -h /
+      # So that another attempt goes on where this one stopped.
+      - if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ccache
+          key: mac-x64-package-${{ github.run_id }}-${{ github.run_attempt }}
       - run: tools/package_dmg.sh build/src Lithium-macos-x64.dmg
       - uses: actions/upload-artifact@v4
         with:
