@@ -51,3 +51,18 @@ entry, "Lithium Safe Storage", which protects saved cookies and passwords.
 To sign with a certificate, set `LITHIUM_SIGNING_IDENTITY` to its name before
 running `tools/package_dmg.sh`. For an app that opens without a question, it
 also has to be notarised by Apple, which the script does not do.
+
+## Status
+
+As of 28 December 2026, no macOS build has completed yet, so there is no disk
+image. macOS builds are paused. The Linux development build (`linux-dev`) works,
+and containers, the compact layout and workspaces were tried in it by hand.
+
+- Not tried: anything on macOS, dragging tabs, and workspaces together with
+  split view or pinned tabs.
+- To go on, change `.github/build-request`. The run needs five free macOS
+  machines; GitHub cancels jobs that wait too long for one, and those can be
+  run again once the others have ended. Caches of earlier runs expire after a
+  while, so a later build may start from nothing.
+- `tools/tests/containers.py` checks on Linux that containers keep their data
+  apart.
