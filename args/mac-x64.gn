@@ -15,3 +15,6 @@ enable_stripping = false
 # This snapshot makes new pages start a few milliseconds sooner. When compiling
 # on Apple silicon for Intel, creating it means compiling all of Blink twice.
 use_v8_context_snapshot = false
+
+# Likewise for the precompiled scripts of built-in pages such as the settings.
+enable_webui_generate_code_cache = false

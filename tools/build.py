@@ -9,6 +9,7 @@ uses it to spread the compile over several machines that share a ccache.
 """
 
 import argparse
+import collections
 import hashlib
 import os
 import pathlib
@@ -43,6 +44,16 @@ def write_shard(ninja, out, shard):
                              check=True, stdout=subprocess.PIPE, text=True)
     objects = [line for line in listing.stdout.splitlines()
                if line.endswith('.o')]
+    toolchains = collections.Counter(
+        '(target)' if o.startswith('obj/') else o.split('/')[0]
+        for o in objects)
+    print(f'Object files per toolchain: {dict(toolchains)}', flush=True)
+    # Tools that run during the build do not need Blink. If one does, every
+    # shard compiles all of it before anything else.
+    twice = [o for o in objects if not o.startswith('obj/')
+             and '/obj/third_party/blink/renderer/core/' in o]
+    if twice:
+        sys.exit(f'Blink would be compiled twice, for example {twice[0]}')
     mine = [o for o in objects
             if int(hashlib.md5(o.encode()).hexdigest(), 16) % count
             == index - 1]
