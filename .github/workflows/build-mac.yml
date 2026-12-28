@@ -122,3 +122,21 @@ jobs:
           name: Lithium-macos-x64
           path: Lithium-macos-x64.dmg
           compression-level: 0
+
+  launch:
+    name: Launch on an Intel Mac
+    needs: package
+    if: ${{ !cancelled() && needs.package.result == 'success' }}
+    runs-on: macos-26-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Lithium-macos-x64
+      - run: tools/launch_test.sh Lithium-macos-x64.dmg launch-test
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: launch-test
+          path: launch-test

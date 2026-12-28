@@ -11,3 +11,7 @@ is_cfi = false
 
 enable_dsyms = false
 enable_stripping = false
+
+# This snapshot makes new pages start a few milliseconds sooner. When compiling
+# on Apple silicon for Intel, creating it means compiling all of Blink twice.
+use_v8_context_snapshot = false
