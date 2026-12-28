@@ -8,6 +8,9 @@
 #include <memory>
 
 #include "base/memory/raw_ptr.h"
+#include "base/scoped_observation.h"
+#include "brave/components/containers/core/browser/containers_service.h"
+#include "brave/components/containers/core/browser/containers_service_observer.h"
 #include "ui/base/metadata/metadata_header_macros.h"
 #include "ui/views/controls/button/label_button.h"
 
@@ -27,7 +30,8 @@ class ContainerMenu;
 
 // The label in the address bar that names the container of the current tab.
 // Clicking it offers to open the page in another container.
-class ContainerChip : public views::LabelButton {
+class ContainerChip : public views::LabelButton,
+                      public containers::ContainersServiceObserver {
   METADATA_HEADER(ContainerChip, views::LabelButton)
 
  public:
@@ -40,12 +44,18 @@ class ContainerChip : public views::LabelButton {
   // Shows the container of `contents`, or hides the chip if it is in none.
   void Update(content::WebContents* contents);
 
+  // containers::ContainersServiceObserver:
+  void OnContainersListChanged() override;
+
  private:
   void ShowMenu();
 
   const raw_ptr<BrowserWindowInterface> browser_;
   std::unique_ptr<ContainerMenu> menu_;
   std::unique_ptr<views::MenuRunner> menu_runner_;
+  base::ScopedObservation<containers::ContainersService,
+                          containers::ContainersServiceObserver>
+      observation_{this};
 };
 
 }  // namespace lithium

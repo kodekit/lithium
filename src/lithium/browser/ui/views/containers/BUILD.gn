@@ -17,6 +17,7 @@ source_set("containers") {
 
   public_deps = [
     "//base",
+    "//brave/components/containers/core/browser",
     "//brave/components/containers/core/mojom",
     "//skia",
     "//ui/base",
@@ -25,8 +26,8 @@ source_set("containers") {
   ]
 
   deps = [
+    "//brave/browser/containers",
     "//brave/browser/ui/containers",
-    "//brave/components/containers/core/browser",
     "//brave/components/containers/core/common",
     "//cc/paint",
     "//chrome/app:generated_resources",

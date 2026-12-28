@@ -8,6 +8,7 @@
 
 #include "base/functional/bind.h"
 #include "base/strings/utf_string_conversions.h"
+#include "brave/browser/containers/containers_service_factory.h"
 #include "brave/browser/ui/containers/containers_icon_generator.h"
 #include "brave/components/containers/core/mojom/containers.mojom.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
@@ -33,6 +34,7 @@
 #include "ui/views/controls/highlight_path_generator.h"
 #include "ui/views/controls/menu/menu_runner.h"
 #include "ui/views/controls/menu/menu_types.h"
+#include "ui/views/widget/widget.h"
 
 namespace lithium {
 
@@ -43,6 +45,14 @@ constexpr int kMaxWidth = 140;
 constexpr int kCornerRadius = 3;
 // Opacity of the container color behind the text.
 constexpr SkAlpha kBackgroundAlpha = 0x40;
+
+// Also reaches the views that have a layer of their own.
+void SchedulePaintOfAll(views::View* view) {
+  view->SchedulePaint();
+  for (views::View* const child : view->children()) {
+    SchedulePaintOfAll(child);
+  }
+}
 
 }  // namespace
 
@@ -59,6 +69,13 @@ ContainerChip::ContainerChip(BrowserWindowInterface* browser)
   views::InstallRoundRectHighlightPathGenerator(this, gfx::Insets(),
                                                 kCornerRadius);
   views::InkDrop::Get(this)->SetMode(views::InkDropHost::InkDropMode::OFF);
+
+  if (browser_) {
+    if (auto* service =
+            ContainersServiceFactory::GetForProfile(browser_->GetProfile())) {
+      observation_.Observe(service);
+    }
+  }
 }
 
 ContainerChip::~ContainerChip() = default;
@@ -85,6 +102,15 @@ void ContainerChip::Update(content::WebContents* contents) {
       l10n_util::GetStringFUTF16(IDS_LITHIUM_CONTAINER_CHIP_TOOLTIP, name);
   SetTooltipText(description);
   GetViewAccessibility().SetName(description);
+}
+
+void ContainerChip::OnContainersListChanged() {
+  tabs::TabInterface* const tab = browser_->GetTabStripModel()->GetActiveTab();
+  Update(tab ? tab->GetContents() : nullptr);
+  // The tabs of the window show the colors of their containers.
+  if (GetWidget()) {
+    SchedulePaintOfAll(GetWidget()->GetRootView());
+  }
 }
 
 void ContainerChip::ShowMenu() {

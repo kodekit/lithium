@@ -10,3 +10,4 @@ workspaces/horizontal-tab-strip.patch
 workspaces/workspace-button.patch
 workspaces/vertical-tab-strip.patch
 workspaces/tab-menu.patch
+containers/profile-services.patch
