@@ -267,14 +267,14 @@
        "//brave/components/containers/core/common",
        "//chrome/app:command_ids",
        "//chrome/app/vector_icons",
-@@ -751,6 +753,7 @@
-       "//components/wallet/core/common:features",
+@@ -752,6 +754,7 @@
        "//components/web_modal",
        "//components/webapps/browser",
-+      "//lithium/browser/ui/workspaces:tab_state",
        "//components/zoom",
++      "//lithium/browser/ui/workspaces:tab_state",
        "//net",
        "//printing/buildflags",
+       "//ui/base/unowned_user_data",
 --- a/chrome/browser/ui/tabs/pinned_tab_codec.cc
 +++ b/chrome/browser/ui/tabs/pinned_tab_codec.cc
 @@ -22,6 +22,7 @@
