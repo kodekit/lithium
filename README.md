@@ -40,5 +40,6 @@ See [docs/building.md](docs/building.md) to build it and
 
 Lithium's own code is under the BSD licence that Chromium uses. The files in
 `src/brave` are from the [Brave browser](https://github.com/brave/brave-core)
-and under the [Mozilla Public License 2.0](src/brave/LICENSE). Helium and
+and under the [Mozilla Public License 2.0](src/brave/LICENSE). That licence asks
+you to tell people you give the app to where its source is: this repository. Helium and
 Vivaldi served as examples for the design; no code of theirs is included.

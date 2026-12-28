@@ -129,7 +129,6 @@ void WorkspaceService::RegisterProfilePrefs(PrefRegistrySimple* registry) {
   registry->RegisterListPref(kWorkspacesPref);
 }
 
-// static
 std::vector<Workspace> WorkspaceService::GetWorkspaces() const {
   std::vector<Workspace> workspaces;
   for (const base::Value& value : prefs_->GetList(kWorkspacesPref)) {
