@@ -61,5 +61,5 @@ bar. Links and new windows stay in the container of their page.
 3. Quit with container tabs open, one of them pinned, and start again.
 4. Close a container tab and reopen it.
 5. "Clear browsing data", then reload the site in the container: signed out.
-6. Delete a container and start again: its folder under `Storage/ext/containers`
-   in the profile is gone.
+6. Delete a container, close its tabs, delete the browsing data and start again:
+   its folder under `Storage/ext/containers` in the profile is gone.

@@ -58,7 +58,7 @@
     Delete “<ph name="CONTAINER_NAME">$1<ex>Work</ex></ph>”?
   </message>
   <message name="IDS_LITHIUM_DELETE_CONTAINER_BODY" desc="Text of the dialog that asks before a container is deleted.">
-    Tabs already open in this container stay open. Its cookies and site data are erased the next time you start Lithium with no tabs left in it.
+    Tabs already open in this container stay open. Its cookies and site data are erased when Lithium starts and neither open nor recently closed tabs use it. To erase them sooner, delete your browsing data.
   </message>
   <message name="IDS_LITHIUM_DELETE_BUTTON" desc="Button that confirms deleting a container or a workspace.">
     Delete
