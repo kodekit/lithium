@@ -5,3 +5,8 @@ containers/brave-pinned-tabs.patch
 containers/lithium-ui.patch
 branding/lithium.patch
 ui/compact-layout.patch
+workspaces/tab-model.patch
+workspaces/horizontal-tab-strip.patch
+workspaces/workspace-button.patch
+workspaces/vertical-tab-strip.patch
+workspaces/tab-menu.patch

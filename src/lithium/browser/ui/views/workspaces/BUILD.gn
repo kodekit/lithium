@@ -1,0 +1,45 @@
+# Copyright 2026 The Lithium Authors
+# Use of this source code is governed by a BSD-style license that can be
+# found in the LICENSE file.
+
+source_set("workspaces") {
+  sources = [
+    "workspace_button.cc",
+    "workspace_button.h",
+  ]
+
+  public_deps = [
+    "//base",
+    "//chrome/browser/ui/views/tabs:tab_strip_button",
+    "//ui/base/metadata",
+    "//ui/views",
+  ]
+
+  deps = [
+    ":dialogs",
+    "//chrome/app:generated_resources",
+    "//chrome/app/vector_icons",
+    "//chrome/browser/ui/browser_window",
+    "//lithium/browser/ui/workspaces",
+    "//ui/accessibility:ax_base",
+    "//ui/base",
+    "//ui/base/mojom:ui_base_types",
+    "//ui/gfx",
+    "//ui/gfx/geometry",
+  ]
+}
+
+source_set("dialogs") {
+  sources = [ "workspace_dialogs.cc" ]
+
+  deps = [
+    "//base",
+    "//chrome/app:generated_resources",
+    "//chrome/browser/ui/browser_window",
+    "//chrome/browser/ui/dialogs:browser_dialogs",
+    "//components/strings",
+    "//components/tabs:public",
+    "//lithium/browser/ui/workspaces",
+    "//ui/base",
+  ]
+}

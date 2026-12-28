@@ -99,4 +99,63 @@
   <message name="IDS_LITHIUM_CONTAINER_ICON_MESSAGING" desc="Name of a container icon: an envelope.">
     Envelope
   </message>
+  <!-- Workspaces -->
+  <if expr="not use_titlecase">
+    <message name="IDS_LITHIUM_NEW_WORKSPACE" desc="Menu item that creates a workspace, which is a named set of tabs. It asks for a name first.">
+      New workspace…
+    </message>
+    <message name="IDS_LITHIUM_NEW_WORKSPACE_TITLE" desc="Title of the dialog that asks for the name of a new workspace.">
+      New workspace
+    </message>
+    <message name="IDS_LITHIUM_RENAME_WORKSPACE_TITLE" desc="Title of the dialog that renames a workspace.">
+      Rename workspace
+    </message>
+    <message name="IDS_LITHIUM_MOVE_TO_WORKSPACE" desc="Tab context menu item that opens a submenu with the workspaces the tabs can be moved to.">
+      Move to workspace
+    </message>
+  </if>
+  <if expr="use_titlecase">
+    <message name="IDS_LITHIUM_NEW_WORKSPACE" desc="Menu item that creates a workspace, which is a named set of tabs. It asks for a name first. In Title Case.">
+      New Workspace…
+    </message>
+    <message name="IDS_LITHIUM_NEW_WORKSPACE_TITLE" desc="Title of the dialog that asks for the name of a new workspace. In Title Case.">
+      New Workspace
+    </message>
+    <message name="IDS_LITHIUM_RENAME_WORKSPACE_TITLE" desc="Title of the dialog that renames a workspace. In Title Case.">
+      Rename Workspace
+    </message>
+    <message name="IDS_LITHIUM_MOVE_TO_WORKSPACE" desc="Tab context menu item that opens a submenu with the workspaces the tabs can be moved to. In Title Case.">
+      Move to Workspace
+    </message>
+  </if>
+  <message name="IDS_LITHIUM_WORKSPACES" desc="Tooltip and accessible name of the button that opens the workspaces menu.">
+    Workspaces
+  </message>
+  <message name="IDS_LITHIUM_WORKSPACE_TOOLTIP" desc="Tooltip and accessible name of the workspaces button when it shows the name of the current workspace.">
+    Workspace: <ph name="WORKSPACE_NAME">$1<ex>Research</ex></ph>
+  </message>
+  <message name="IDS_LITHIUM_MAIN_WORKSPACE" desc="Name of the workspace that every window starts with.">
+    Main
+  </message>
+  <message name="IDS_LITHIUM_DEFAULT_WORKSPACE_NAME" desc="Suggested name for a new workspace.">
+    Workspace <ph name="NUMBER">$1<ex>2</ex></ph>
+  </message>
+  <message name="IDS_LITHIUM_RENAME_WORKSPACE" desc="Menu item that renames the current workspace.">
+    Rename “<ph name="WORKSPACE_NAME">$1<ex>Research</ex></ph>”…
+  </message>
+  <message name="IDS_LITHIUM_DELETE_WORKSPACE" desc="Menu item that deletes the current workspace. It asks first.">
+    Delete “<ph name="WORKSPACE_NAME">$1<ex>Research</ex></ph>”…
+  </message>
+  <message name="IDS_LITHIUM_WORKSPACE_NAME_FIELD" desc="Accessible name of the text field for the name of a workspace.">
+    Name of the workspace
+  </message>
+  <message name="IDS_LITHIUM_CREATE_WORKSPACE_BUTTON" desc="Button that creates a workspace with the name entered above.">
+    Create
+  </message>
+  <message name="IDS_LITHIUM_DELETE_WORKSPACE_TITLE" desc="Title of the dialog that asks before a workspace is deleted.">
+    Delete “<ph name="WORKSPACE_NAME">$1<ex>Research</ex></ph>”?
+  </message>
+  <message name="IDS_LITHIUM_DELETE_WORKSPACE_BODY" desc="Text of the dialog that asks before a workspace is deleted.">
+    Its tabs are closed. You can still reopen them from your history.
+  </message>
 </grit-part>

@@ -1,0 +1,254 @@
+--- a/chrome/browser/ui/views/tabs/BUILD.gn
++++ b/chrome/browser/ui/views/tabs/BUILD.gn
+@@ -222,6 +222,7 @@
+     "//chrome/browser/ui/views/tabs/shared",
+     "//components/split_tabs",
+     "//components/tab_groups",
++    "//lithium/browser/ui/workspaces:tab_state",
+     "//ui/base/metadata",
+     "//ui/base/mojom:ui_base_types",
+     "//ui/display",
+@@ -475,6 +476,8 @@
+     "//components/tab_groups",
+     "//components/tabs:public",
+     "//content/public/browser",
++    "//lithium/browser/ui/workspaces",
++    "//lithium/browser/ui/workspaces:tab_state",
+     "//ui/base",
+     "//ui/base/dragdrop/mojom",
+     "//ui/base/interaction",
+--- a/chrome/browser/ui/views/tabs/dragging/BUILD.gn
++++ b/chrome/browser/ui/views/tabs/dragging/BUILD.gn
+@@ -90,6 +90,7 @@
+     "//components/viz/common",
+     "//content/public/browser",
+     "//content/public/common",
++    "//lithium/browser/ui/workspaces:tab_state",
+     "//ui/base",
+     "//ui/base/clipboard",
+     "//ui/base/dragdrop:types",
+--- a/chrome/browser/ui/views/tabs/dragging/dragging_tabs_session.cc
++++ b/chrome/browser/ui/views/tabs/dragging/dragging_tabs_session.cc
+@@ -15,6 +15,7 @@
+ #include "chrome/browser/ui/views/tabs/tab_strip.h"
+ #include "components/tab_groups/tab_group_id.h"
+ #include "components/viz/common/frame_timing_details.h"
++#include "lithium/browser/ui/workspaces/workspace_tab_state.h"
+ #include "ui/compositor/compositor.h"
+ #include "ui/views/widget/widget.h"
+ 
+@@ -238,6 +239,18 @@
+     return focused_group;
+   }
+ 
++  // A group that is hidden with its workspace is not a place to drop tabs into.
++  if (adjacent_indices.first.has_value() &&
++      lithium::IsTabHidden(
++          attached_model->GetTabAtIndex(adjacent_indices.first.value()))) {
++    adjacent_indices.first.reset();
++  }
++  if (adjacent_indices.second.has_value() &&
++      lithium::IsTabHidden(
++          attached_model->GetTabAtIndex(adjacent_indices.second.value()))) {
++    adjacent_indices.second.reset();
++  }
++
+   std::optional<tab_groups::TabGroupId> left_group =
+       adjacent_indices.first.has_value()
+           ? attached_model->GetTabGroupForTab(adjacent_indices.first.value())
+--- a/chrome/browser/ui/views/tabs/tab_container.cc
++++ b/chrome/browser/ui/views/tabs/tab_container.cc
+@@ -29,6 +29,7 @@
+ #include "chrome/browser/ui/views/tabs/tab_style_views.h"
+ #include "chrome/browser/ui/views/tabs/z_orderable_tab_container_element.h"
+ #include "components/tab_groups/tab_group_id.h"
++#include "lithium/browser/ui/workspaces/workspace_tab_state.h"
+ #include "ui/base/metadata/metadata_impl_macros.h"
+ #include "ui/base/mojom/menu_source_type.mojom.h"
+ #include "ui/display/screen.h"
+@@ -802,7 +803,8 @@
+     }
+ 
+     std::optional<tab_groups::TabGroupId> current_group = tab->group();
+-    last_tab_visible = ShouldTabBeVisible(tab);
++    last_tab_visible = ShouldTabBeVisible(tab) &&
++                       !lithium::IsTabHidden(tab->tab_handle().Get());
+     last_tab_group = tab->closing() ? std::nullopt : current_group;
+ 
+     // Tabs outside the focused group are implicitly collapsed in focus mode,
+@@ -1491,6 +1493,9 @@
+   if (!tab) {
+     return false;
+   }
++  if (lithium::IsTabHidden(tab->tab_handle().Get())) {
++    return false;
++  }
+   if (tab->data().pinned) {
+     return true;
+   }
+--- a/chrome/browser/ui/views/tabs/tab_strip.cc
++++ b/chrome/browser/ui/views/tabs/tab_strip.cc
+@@ -72,6 +72,8 @@
+ #include "components/tabs/public/tab_alert.h"
+ #include "components/tabs/public/tab_group.h"
+ #include "content/public/browser/web_contents.h"
++#include "lithium/browser/ui/workspaces/workspace_controller.h"
++#include "lithium/browser/ui/workspaces/workspace_tab_state.h"
+ #include "ui/accessibility/platform/assistive_tech.h"
+ #include "ui/accessibility/platform/ax_platform.h"
+ #include "ui/base/dragdrop/mojom/drag_drop_types.mojom.h"
+@@ -1070,6 +1072,13 @@
+                                ? GetTabAt(candidate_index)
+                                : nullptr;
+ 
++    // Tabs are inserted next to a tab of the shown workspace, not in the middle
++    // of hidden ones.
++    if (tab_strip_->IsHiddenByWorkspace(candidate_index - 1) &&
++        (!right_tab || tab_strip_->IsHiddenByWorkspace(candidate_index))) {
++      return false;
++    }
++
+     // This might be in the middle of a group, which may or may not be fine.
+     std::optional<tab_groups::TabGroupId> left_group = left_tab->group();
+     std::optional<tab_groups::TabGroupId> right_group =
+@@ -1222,10 +1231,17 @@
+       AddChildViewAt(MakeTabContainer(this, hover_card_controller_.get(),
+                                       base::to_address(drag_context_)),
+                      0);
++  if (auto* workspaces = lithium::WorkspaceController::From(
++          controller_->GetBrowserWindowInterface())) {
++    workspaces_changed_subscription_ =
++        workspaces->RegisterChangedCallback(base::BindRepeating(
++            &TabStrip::OnWorkspacesChanged, base::Unretained(this)));
++  }
+ }
+ 
+ void TabStrip::Reset() {
+   UpdateHoverCard(nullptr, HoverCardUpdateType::kTabRemoved);
++  workspaces_changed_subscription_ = {};
+   RemoveChildViewT(std::exchange(tab_container_, nullptr));
+   selected_tabs_.Clear();
+ 
+@@ -2043,10 +2059,29 @@
+   if (!tab_index.has_value()) {
+     return nullptr;
+   }
+-  const int adjacent_index = tab_index.value() + offset;
++  int adjacent_index = tab_index.value() + offset;
++  while (offset != 0 && IsValidModelIndex(adjacent_index) &&
++         IsHiddenByWorkspace(adjacent_index)) {
++    adjacent_index += offset > 0 ? 1 : -1;
++  }
+   return IsValidModelIndex(adjacent_index) ? tab_at(adjacent_index) : nullptr;
+ }
+ 
++bool TabStrip::IsHiddenByWorkspace(int model_index) const {
++  return lithium::IsTabHidden(tab_at(model_index)->tab_handle().Get());
++}
++
++void TabStrip::OnWorkspacesChanged() {
++  // The model can be ahead of the views while it is being changed. The views
++  // are laid out anyway once they catch up.
++  if (!tab_container_ || GetTabCount() != GetModelCount()) {
++    return;
++  }
++  tab_container_->ExitTabClosingMode();
++  tab_container_->AnimateToIdealBounds();
++  tab_container_->CompleteAnimationAndLayout();
++}
++
+ std::vector<Tab*> TabStrip::GetTabsInSplit(const Tab* tab) {
+   if (!tab->split().has_value()) {
+     return {};
+@@ -2377,6 +2412,9 @@
+ 
+   const int start_index = maybe_start_index.value();
+   int target_index = start_index + offset;
++  while (IsValidModelIndex(target_index) && IsHiddenByWorkspace(target_index)) {
++    target_index += offset;
++  }
+ 
+   if (tab->closing()) {
+     return;
+--- a/chrome/browser/ui/views/tabs/tab_strip.h
++++ b/chrome/browser/ui/views/tabs/tab_strip.h
+@@ -212,6 +212,9 @@
+   // Cover method for TabStripController::GetCount.
+   int GetModelCount() const;
+ 
++  // Whether the tab belongs to a workspace that is not shown.
++  bool IsHiddenByWorkspace(int model_index) const;
++
+   TabStripController* controller() const { return controller_.get(); }
+   TabContainer* tab_container_for_testing() { return tab_container_; }
+ 
+@@ -406,6 +409,9 @@
+ 
+   void OnTouchUiChanged();
+ 
++  // Leaves out the tabs of hidden workspaces.
++  void OnWorkspacesChanged();
++
+   // Screen-reader-only announcements that depend on tab group titles.
+   void AnnounceTabAddedToGroup(tab_groups::TabGroupId group_id);
+   void AnnounceTabRemovedFromGroup(tab_groups::TabGroupId group_id);
+@@ -470,6 +476,8 @@
+ 
+   base::CallbackListSubscription paint_as_active_subscription_;
+ 
++  base::CallbackListSubscription workspaces_changed_subscription_;
++
+   const base::CallbackListSubscription subscription_ =
+       ui::TouchUiController::Get()->RegisterCallback(
+           base::BindRepeating(&TabStrip::OnTouchUiChanged,
+--- a/chrome/browser/ui/views/tabs/tab_strip_layout_helper.cc
++++ b/chrome/browser/ui/views/tabs/tab_strip_layout_helper.cc
+@@ -20,6 +20,7 @@
+ #include "chrome/browser/ui/views/tabs/tab_width_constraints.h"
+ #include "components/split_tabs/split_tab_id.h"
+ #include "components/tab_groups/tab_group_id.h"
++#include "lithium/browser/ui/workspaces/workspace_tab_state.h"
+ #include "tab_container_controller.h"
+ #include "ui/gfx/range/range.h"
+ #include "ui/views/view_model.h"
+@@ -415,7 +416,28 @@
+   return std::nullopt;
+ }
+ 
++bool TabStripLayoutHelper::SlotIsInHiddenWorkspace(int i) const {
++  if (slots_[i].type == TabSlotView::ViewType::kTab) {
++    return lithium::IsTabHidden(
++        static_cast<const Tab*>(slots_[i].view.get())->tab_handle().Get());
++  }
++
++  // A group is hidden along with its tabs, which come right after its header.
++  const std::optional<tab_groups::TabGroupId> group = slots_[i].view->group();
++  for (size_t tab = i + 1;
++       tab < slots_.size() && slots_[tab].view->group() == group; ++tab) {
++    if (SlotIsInHiddenWorkspace(tab)) {
++      return true;
++    }
++  }
++  return false;
++}
++
+ bool TabStripLayoutHelper::SlotIsCollapsedTab(int i) const {
++  if (SlotIsInHiddenWorkspace(i)) {
++    return true;
++  }
++
+   const std::optional<tab_groups::TabGroupId> focused_group =
+       controller_->GetFocusedGroup();
+ 
+--- a/chrome/browser/ui/views/tabs/tab_strip_layout_helper.h
++++ b/chrome/browser/ui/views/tabs/tab_strip_layout_helper.h
+@@ -144,6 +144,9 @@
+   // split tab. Otherwise returns `std::nullopt`.
+   std::optional<int> GetAdjacentSplitTab(int slot_index) const;
+ 
++  // Whether the slot at index `i` belongs to a workspace that is not shown.
++  bool SlotIsInHiddenWorkspace(int i) const;
++
+   // True iff the slot at index `i` is a tab that is in a collapsed group.
+   bool SlotIsCollapsedTab(int i) const;
+ 

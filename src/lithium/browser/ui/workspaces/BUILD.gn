@@ -1,0 +1,102 @@
+# Copyright 2026 The Lithium Authors
+# Use of this source code is governed by a BSD-style license that can be
+# found in the LICENSE file.
+
+# What a tab knows about its workspace. The tab strip model needs this, so it
+# must not depend on much.
+source_set("tab_state") {
+  sources = [
+    "workspace_tab_state.cc",
+    "workspace_tab_state.h",
+  ]
+
+  public_deps = [
+    "//base",
+    "//ui/base/unowned_user_data",
+  ]
+
+  deps = [ "//components/tabs:public" ]
+}
+
+source_set("prefs") {
+  sources = [
+    "workspace_prefs.cc",
+    "workspace_prefs.h",
+  ]
+
+  public_deps = [ "//base" ]
+
+  deps = [ "//components/prefs" ]
+}
+
+# Keeps the workspace of a tab in session restore and in recently closed tabs.
+source_set("restore") {
+  sources = [
+    "workspace_restore.cc",
+    "workspace_restore.h",
+  ]
+
+  public_deps = [
+    "//base",
+    "//content/public/browser",
+  ]
+
+  deps = [
+    ":tab_state",
+    "//components/tabs:public",
+  ]
+}
+
+# The dialogs declared in workspace_dialogs.h are implemented in
+# //lithium/browser/ui/views/workspaces.
+source_set("workspaces") {
+  sources = [
+    "workspace_controller.cc",
+    "workspace_controller.h",
+    "workspace_dialogs.h",
+    "workspace_menu.cc",
+    "workspace_menu.h",
+    "workspace_service.cc",
+    "workspace_service.h",
+    "workspace_service_factory.cc",
+    "workspace_service_factory.h",
+    "workspace_snapshot.cc",
+    "workspace_snapshot.h",
+  ]
+
+  public_deps = [
+    "//base",
+    "//chrome/browser/profiles:profile",
+    "//chrome/browser/ui/tabs:tab_strip",
+    "//components/keyed_service/core",
+    "//components/sessions",
+    "//components/tab_groups",
+    "//components/tabs:public",
+    "//ui/base/unowned_user_data",
+    "//ui/menus",
+  ]
+
+  deps = [
+    ":prefs",
+    ":restore",
+    ":tab_state",
+    "//brave/components/containers/content/browser",
+    "//chrome/app:generated_resources",
+    "//chrome/browser/sessions",
+    "//chrome/browser/tab_group_sync:factories",
+    "//chrome/browser/ui:browser_commands",
+    "//chrome/browser/ui:browser_tabrestore",
+    "//chrome/browser/ui:browser_tabstrip",
+    "//chrome/browser/ui/browser_window",
+    "//chrome/browser/ui/tabs:tab_enums",
+    "//chrome/browser/ui/tabs/saved_tab_groups",
+    "//components/pref_registry",
+    "//components/prefs",
+    "//components/saved_tab_groups/public",
+    "//content/public/browser",
+    "//ui/base",
+    "//ui/gfx",
+    "//ui/gfx/range",
+    "//url",
+  ]
+}

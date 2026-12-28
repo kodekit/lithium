@@ -34,6 +34,7 @@ source_set("containers") {
     "//components/sessions",
     "//content/public/browser",
     "//crypto",
+    "//lithium/browser/ui/workspaces:prefs",
   ]
 }
 

@@ -1,0 +1,424 @@
+--- a/chrome/browser/profiles/BUILD.gn
++++ b/chrome/browser/profiles/BUILD.gn
+@@ -928,6 +928,7 @@
+     "//components/site_token_provider",
+     "//components/spellcheck:buildflags",
+     "//components/sync/base:features",
++    "//lithium/browser/ui/workspaces",
+     "//media",
+     "//services/network/public/cpp",
+     "//third_party/blink/public:buildflags",
+--- a/chrome/browser/profiles/chrome_browser_main_extra_parts_profiles.cc
++++ b/chrome/browser/profiles/chrome_browser_main_extra_parts_profiles.cc
+@@ -326,6 +326,7 @@
+ #include "content/public/common/buildflags.h"
+ #include "crypto/crypto_buildflags.h"
+ #include "extensions/buildflags/buildflags.h"
++#include "lithium/browser/ui/workspaces/workspace_service_factory.h"
+ #include "media/base/media_switches.h"
+ #include "pdf/buildflags.h"
+ #include "printing/buildflags/buildflags.h"
+@@ -917,6 +918,7 @@
+   contextual_tasks::SearchJourneyTrackerFactory::GetInstance();
+ 
+   ContainersServiceFactory::GetInstance();
++  lithium::WorkspaceServiceFactory::GetInstance();
+   ContentIndexProviderFactory::GetInstance();
+ #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
+   glic::ContextualCueingServiceFactory::GetInstance();
+--- a/chrome/browser/sessions/BUILD.gn
++++ b/chrome/browser/sessions/BUILD.gn
+@@ -173,6 +173,8 @@
+       "//components/page_content_annotations/content",
+       "//components/pref_registry",
+       "//components/tab_groups",
++      "//lithium/browser/ui/workspaces:restore",
++      "//lithium/browser/ui/workspaces:tab_state",
+     ]
+ 
+     if (is_mac) {
+--- a/chrome/browser/sessions/session_service_base.cc
++++ b/chrome/browser/sessions/session_service_base.cc
+@@ -55,10 +55,13 @@
+ #include "components/tab_groups/tab_group_id.h"
+ #include "components/tabs/public/split_tab_data.h"
+ #include "components/tabs/public/tab_group.h"
++#include "components/tabs/public/tab_interface.h"
+ #include "content/public/browser/navigation_controller.h"
+ #include "content/public/browser/navigation_details.h"
+ #include "content/public/browser/navigation_entry.h"
+ #include "content/public/browser/session_storage_namespace_handle.h"
++#include "lithium/browser/ui/workspaces/workspace_restore.h"
++#include "lithium/browser/ui/workspaces/workspace_tab_state.h"
+ #include "ui/base/mojom/window_show_state.mojom.h"
+ 
+ #if BUILDFLAG(IS_MAC)
+@@ -676,6 +679,14 @@
+         sessions::CreatePinnedStateCommand(session_id, true));
+   }
+ 
++  if (const std::string& workspace_id = lithium::GetWorkspaceId(
++          tabs::TabInterface::MaybeGetFromContents(tab));
++      !workspace_id.empty()) {
++    command_storage_manager()->AppendRebuildCommand(
++        sessions::CreateAddTabExtraDataCommand(
++            session_id, lithium::kWorkspaceExtraDataKey, workspace_id));
++  }
++
+   // Record the association between the sessionStorage namespace and the tab.
+   content::SessionStorageNamespaceHandle* session_storage_namespace =
+       tab->GetController().GetDefaultSessionStorageNamespace();
+--- a/chrome/browser/ui/BUILD.gn
++++ b/chrome/browser/ui/BUILD.gn
+@@ -507,6 +507,7 @@
+       "//components/tab_groups",
+       "//components/tabs:public",
+       "//content/public/browser",
++      "//lithium/browser/ui/workspaces:restore",
+       "//third_party/blink/public/common:headers",
+       "//ui/gfx/geometry",
+       "//ui/gfx/range",
+@@ -574,6 +575,8 @@
+       "//components/tab_groups",
+       "//components/tabs:public",
+       "//content/public/browser",
++      "//lithium/browser/ui/workspaces",
++      "//lithium/browser/ui/workspaces:restore",
+       "//ui/base",
+       "//ui/base/mojom:ui_base_types",
+     ]
+@@ -969,6 +972,7 @@
+       "//content/public/browser",
+       "//content/public/common",
+       "//extensions/buildflags",
++      "//lithium/browser/ui/workspaces:tab_state",
+       "//pdf:features",
+       "//printing/buildflags",
+       "//ui/actions",
+--- a/chrome/browser/ui/browser_commands.cc
++++ b/chrome/browser/ui/browser_commands.cc
+@@ -209,6 +209,7 @@
+ #include "content/public/common/url_constants.h"
+ #include "content/public/common/url_utils.h"
+ #include "extensions/buildflags/buildflags.h"
++#include "lithium/browser/ui/workspaces/workspace_tab_state.h"
+ #include "pdf/buildflags.h"
+ #include "printing/buildflags/buildflags.h"
+ #include "rlz/buildflags/buildflags.h"
+@@ -587,6 +588,11 @@
+     TabStripModel* model,
+     tabs::TabInterface* tab,
+     const std::optional<tab_groups::TabGroupId>& focused_group) {
++  // Do not select the tab if it is in another workspace.
++  if (lithium::IsTabHidden(tab)) {
++    return false;
++  }
++
+   // Do not select the tab if it is in a collapsed group.
+   if (tab->GetGroup().has_value() &&
+       model->IsGroupCollapsed(tab->GetGroup().value())) {
+--- a/chrome/browser/ui/browser_live_tab_context.cc
++++ b/chrome/browser/ui/browser_live_tab_context.cc
+@@ -61,6 +61,8 @@
+ #include "content/public/browser/navigation_controller.h"
+ #include "content/public/browser/session_storage_namespace_handle.h"
+ #include "content/public/browser/web_contents.h"
++#include "lithium/browser/ui/workspaces/workspace_controller.h"
++#include "lithium/browser/ui/workspaces/workspace_restore.h"
+ #include "ui/base/mojom/window_show_state.mojom.h"
+ 
+ using content::NavigationController;
+@@ -206,6 +208,7 @@
+               &browser_.get())) {
+     extra_data.merge(contextual_tasks_controller->GetTabRestoreData(tab));
+   }
++  lithium::AddWorkspaceExtraData(tab, extra_data);
+ 
+   return extra_data;
+ }
+@@ -363,6 +366,9 @@
+       tab_groups::TabGroupSyncServiceFactory::GetForProfile(&profile_.get());
+   CHECK(tab_group_service);
+ 
++  const lithium::ScopedWindowRestore window_restore(
++      original_session_type == sessions::tab_restore::Type::WINDOW);
++
+   SessionStorageNamespaceHandle* storage_namespace =
+       tab.platform_data
+           ? static_cast<const sessions::ContentPlatformSpecificTabData*>(
+@@ -437,6 +443,15 @@
+           tab_groups::OpeningSource::kOpenedFromTabRestore);
+     }
+ 
++    if (original_session_type == sessions::tab_restore::Type::WINDOW &&
++        group_id) {
++      if (auto* const workspace_controller =
++              lithium::WorkspaceController::From(browser)) {
++        workspace_controller->SetWorkspaceOfRestoredGroup(*group_id,
++                                                          tab.extra_data);
++      }
++    }
++
+     if (is_restoring_group_or_window) {
+       // Open the saved tab group as-is if the tab is being restored from a
+       // group or window context. This is to enforce that SavedTabGroups are
+--- a/chrome/browser/ui/browser_tabrestore.cc
++++ b/chrome/browser/ui/browser_tabrestore.cc
+@@ -40,6 +40,7 @@
+ #include "content/public/browser/site_instance.h"
+ #include "content/public/browser/web_contents.h"
+ #include "content/public/common/url_utils.h"
++#include "lithium/browser/ui/workspaces/workspace_restore.h"
+ #include "third_party/blink/public/common/user_agent/user_agent_metadata.h"
+ #include "ui/gfx/geometry/size.h"
+ #include "ui/gfx/range/range.h"
+@@ -104,6 +105,8 @@
+       web_contents.get(), extra_data);
+   send_tab_to_self::SendTabToSelfActivationTracker::RestoreFromExtraData(
+       web_contents.get(), extra_data);
++  lithium::SetWorkspaceFromExtraData(web_contents.get(), extra_data,
++                                     from_session_restore);
+ 
+   std::vector<std::unique_ptr<NavigationEntry>> entries =
+       ContentSerializedNavigationBuilder::ToNavigationEntries(
+--- a/chrome/browser/ui/browser_window/internal/BUILD.gn
++++ b/chrome/browser/ui/browser_window/internal/BUILD.gn
+@@ -175,6 +175,7 @@
+       "//components/profile_metrics",
+       "//components/saved_tab_groups/public",
+       "//components/search",
++      "//lithium/browser/ui/workspaces",
+     ]
+ 
+     if (is_win || is_mac) {
+--- a/chrome/browser/ui/browser_window/internal/embedder_browser_window_features.cc
++++ b/chrome/browser/ui/browser_window/internal/embedder_browser_window_features.cc
+@@ -6,6 +6,7 @@
+ 
+ #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
+ #include "chrome/browser/ui/views/frame/browser_view.h"
++#include "lithium/browser/ui/workspaces/workspace_controller.h"
+ 
+ DEFINE_USER_DATA(EmbedderBrowserWindowFeatures);
+ 
+@@ -21,7 +22,7 @@
+ }
+ 
+ void EmbedderBrowserWindowFeatures::Init(BrowserWindowInterface* browser) {
+-  // Embedder implementation goes here.
++  workspace_controller_ = lithium::WorkspaceController::MaybeCreate(browser);
+ }
+ 
+ void EmbedderBrowserWindowFeatures::InitPostWindowConstruction(
+@@ -31,7 +32,9 @@
+ 
+ void EmbedderBrowserWindowFeatures::InitPostBrowserViewConstruction(
+     BrowserView* browser_view) {
+-  // Embedder implementation goes here.
++  if (workspace_controller_) {
++    workspace_controller_->StartObserving();
++  }
+ }
+ 
+ void EmbedderBrowserWindowFeatures::TearDownPreBrowserWindowDestruction() {
+--- a/chrome/browser/ui/browser_window/public/embedder_browser_window_features.h
++++ b/chrome/browser/ui/browser_window/public/embedder_browser_window_features.h
+@@ -5,11 +5,17 @@
+ #ifndef CHROME_BROWSER_UI_BROWSER_WINDOW_PUBLIC_EMBEDDER_BROWSER_WINDOW_FEATURES_H_
+ #define CHROME_BROWSER_UI_BROWSER_WINDOW_PUBLIC_EMBEDDER_BROWSER_WINDOW_FEATURES_H_
+ 
++#include <memory>
++
+ #include "ui/base/unowned_user_data/scoped_unowned_user_data.h"
+ 
+ class BrowserView;
+ class BrowserWindowInterface;
+ 
++namespace lithium {
++class WorkspaceController;
++}  // namespace lithium
++
+ // This class should only be used by Chromium embedders, where it will own
+ // embedder-specific browser window features.
+ // Chromium features themselves should not be added to this class, rather to
+@@ -44,6 +50,7 @@
+ 
+  private:
+   // Embedder-specific feature members:
++  std::unique_ptr<lithium::WorkspaceController> workspace_controller_;
+ };
+ 
+ #endif  // CHROME_BROWSER_UI_BROWSER_WINDOW_PUBLIC_EMBEDDER_BROWSER_WINDOW_FEATURES_H_
+--- a/chrome/browser/ui/tabs/BUILD.gn
++++ b/chrome/browser/ui/tabs/BUILD.gn
+@@ -428,6 +428,7 @@
+       "//components/reading_list/core",
+       "//components/tab_groups",
+       "//components/web_modal",
++      "//lithium/browser/ui/workspaces:tab_state",
+     ]
+   }
+ 
+@@ -544,6 +545,7 @@
+       ":tabs",
+       ":utils",
+       "//brave/browser/containers",
++      "//brave/components/containers/core/browser",
+       "//brave/components/containers/core/common",
+       "//chrome/app:command_ids",
+       "//chrome/app/vector_icons",
+@@ -751,6 +753,7 @@
+       "//components/wallet/core/common:features",
+       "//components/web_modal",
+       "//components/webapps/browser",
++      "//lithium/browser/ui/workspaces:tab_state",
+       "//components/zoom",
+       "//net",
+       "//printing/buildflags",
+--- a/chrome/browser/ui/tabs/pinned_tab_codec.cc
++++ b/chrome/browser/ui/tabs/pinned_tab_codec.cc
+@@ -22,6 +22,7 @@
+ #include "content/public/browser/navigation_controller.h"
+ #include "content/public/browser/navigation_entry.h"
+ #include "content/public/browser/web_contents.h"
++#include "lithium/browser/ui/workspaces/workspace_tab_state.h"
+ 
+ using content::NavigationEntry;
+ 
+@@ -45,6 +46,10 @@
+     if (!tab->IsPinned()) {
+       break;
+     }
++    // Workspaces restore their pinned tabs themselves.
++    if (!lithium::GetWorkspaceId(tab).empty()) {
++      continue;
++    }
+ 
+     content::WebContents* web_contents = tab->GetContents();
+     NavigationEntry* entry =
+--- a/chrome/browser/ui/tabs/tab_strip_model.cc
++++ b/chrome/browser/ui/tabs/tab_strip_model.cc
+@@ -116,6 +116,7 @@
+ #include "content/public/browser/render_widget_host_view.h"
+ #include "content/public/browser/web_contents.h"
+ #include "content/public/common/url_constants.h"
++#include "lithium/browser/ui/workspaces/workspace_tab_state.h"
+ #include "media/base/media_switches.h"
+ #include "third_party/abseil-cpp/absl/container/flat_hash_set.h"
+ #include "third_party/perfetto/include/perfetto/tracing/traced_value.h"
+@@ -131,6 +132,26 @@
+ 
+ TabGroupModelFactory* factory_instance = nullptr;
+ 
++// Tabs of other workspaces cannot be seen next to the active tab, so they must
++// not be selected along with it.
++tabs::TabStripModelSelectionState DeselectOtherWorkspaces(
++    tabs::TabStripModelSelectionState selection) {
++  tabs::TabInterface* const active_tab = selection.active_tab();
++  if (!active_tab) {
++    return selection;
++  }
++  const auto selected_tabs = selection.selected_tabs();
++  for (tabs::TabInterface* tab : selected_tabs) {
++    if (!lithium::AreInSameWorkspace(tab, active_tab)) {
++      if (selection.anchor_tab() == tab) {
++        selection.SetAnchorTab(active_tab);
++      }
++      selection.RemoveTabFromSelection(tab);
++    }
++  }
++  return selection;
++}
++
+ // Works similarly to base::AutoReset but checks for access from the wrong
+ // thread as well as ensuring that the previous value of the re-entrancy guard
+ // variable was false.
+@@ -1539,6 +1560,9 @@
+ }
+ 
+ bool TabStripModel::IsTabCollapsed(int index) const {
++  if (lithium::IsTabHidden(GetTabAtIndex(index))) {
++    return true;
++  }
+   std::optional<tab_groups::TabGroupId> group = GetTabGroupForTab(index);
+   return group.has_value() && IsGroupCollapsed(group.value());
+ }
+@@ -4196,6 +4220,10 @@
+       continue;
+     }
+ 
++    if (!lithium::AreInSameWorkspace(tab, invoked_tab)) {
++      continue;
++    }
++
+     // If the tab that the context menu command is invoked on is not selected
+     // and also in a split, also exclude tabs from that split from being closed.
+     // We don't have to worry about the case when a split is selected, because
+@@ -4596,9 +4624,12 @@
+ }
+ 
+ TabStripSelectionChange TabStripModel::SetSelection(
+-    const tabs::TabStripModelSelectionState& new_model,
++    const tabs::TabStripModelSelectionState& requested_model,
+     TabStripModelObserver::ChangeReason reason,
+     bool triggered_by_other_operation) {
++  const tabs::TabStripModelSelectionState new_model =
++      DeselectOtherWorkspaces(requested_model);
++
+   bool exited_focus = false;
+   if (std::optional<tab_groups::TabGroupId> focused_group = GetFocusedGroup();
+       focused_group.has_value()) {
+@@ -4758,12 +4789,20 @@
+   int neighbor_index = direction == TabRelativeDirection::kNext
+                            ? moving_index_range.end()
+                            : moving_index_range.start() - 1;
++  // Tabs of other workspaces are passed over.
++  int hidden_tab_count = 0;
++  while (ContainsIndex(neighbor_index) &&
++         lithium::IsTabHidden(GetTabAtIndex(neighbor_index))) {
++    neighbor_index += direction == TabRelativeDirection::kNext ? 1 : -1;
++    ++hidden_tab_count;
++  }
+   if (ContainsIndex(neighbor_index) &&
+       IsTabPinned(moving_index_range.start()) == IsTabPinned(neighbor_index)) {
+-    int offset = 1;
++    int offset = hidden_tab_count + 1;
+     if (tabs::TabInterface* neighbor = GetTabAtIndex(neighbor_index);
+         neighbor->IsSplit()) {
+-      offset = GetIndexRangeOfSplit(neighbor->GetSplit().value()).length();
++      offset = hidden_tab_count +
++               GetIndexRangeOfSplit(neighbor->GetSplit().value()).length();
+     }
+     target_index +=
+         (direction == TabRelativeDirection::kNext ? 1 : -1) * offset;
+@@ -4805,7 +4844,10 @@
+                            : tabs_in_group.start();
+         target_group = std::nullopt;
+       } else {
+-        target_index = moving_index_range.start();
++        // There may be tabs of other workspaces before the group.
++        target_index = direction == TabRelativeDirection::kNext
++                           ? neighbor_index - moving_index_range.length()
++                           : neighbor_index + 1;
+       }
+     }
+   }
+@@ -6355,6 +6397,18 @@
+   const int first_tab_in_block = static_cast<int>(block_tabs.start());
+   const int last_tab_in_block = static_cast<int>(block_tabs.end() - 1);
+ 
++  // Stay in the same workspace, even if only tabs in collapsed groups are left.
++  for (int distance = 1; distance < count(); ++distance) {
++    for (int index :
++         {last_tab_in_block + distance, first_tab_in_block - distance}) {
++      if (ContainsIndex(index) &&
++          lithium::AreInSameWorkspace(GetTabAtIndex(index),
++                                      GetTabAtIndex(first_tab_in_block))) {
++        return GetTabIndexAfterClosing(index, block_tabs);
++      }
++    }
++  }
++
+   if (last_tab_in_block >= (count() - 1)) {
+     return first_tab_in_block - 1;
+   }

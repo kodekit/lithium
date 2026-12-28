@@ -1,0 +1,238 @@
+--- a/chrome/browser/ui/views/frame/base_tab_strip_region_view.cc
++++ b/chrome/browser/ui/views/frame/base_tab_strip_region_view.cc
+@@ -171,6 +171,7 @@
+   root_node_->SetController(tab_strip_controller_.get());
+ 
+   root_node_->Init();
++  tab_strip_controller_->UpdateWorkspaceVisibility();
+   tab_strip_observer_bridge_ =
+       std::make_unique<TabStripObserverBridge>(tab_strip_model, this);
+ 
+--- a/chrome/browser/ui/views/tabs/common/BUILD.gn
++++ b/chrome/browser/ui/views/tabs/common/BUILD.gn
+@@ -153,6 +153,8 @@
+     "//components/tabs:impl",
+     "//content/public/browser",
+     "//lithium/browser/ui/views/containers",
++    "//lithium/browser/ui/workspaces",
++    "//lithium/browser/ui/workspaces:tab_state",
+     "//skia",
+     "//third_party/abseil-cpp:absl",
+     "//ui/accessibility:ax_base",
+--- a/chrome/browser/ui/views/tabs/common/pinned_tab_container_view.cc
++++ b/chrome/browser/ui/views/tabs/common/pinned_tab_container_view.cc
+@@ -167,6 +167,9 @@
+   for (auto& child_node : collection_node_->children()) {
+     auto* view = child_node->view();
+     CHECK(view);
++    if (!view->GetVisible()) {
++      continue;
++    }
+ 
+     // In vertical orientation, check if the current point is within the
+     // vertical bounds of the row this child belongs to.
+@@ -225,6 +228,9 @@
+   for (auto& child_node : collection_node_->children()) {
+     auto* view = child_node->view();
+     CHECK(view);
++    if (!view->GetVisible()) {
++      continue;
++    }
+     if (loc_in_container.y() >= view->bounds().bottom()) {
+       continue;
+     }
+--- a/chrome/browser/ui/views/tabs/common/pinned_tab_container_view_vertical_layout.cc
++++ b/chrome/browser/ui/views/tabs/common/pinned_tab_container_view_vertical_layout.cc
+@@ -31,8 +31,12 @@
+ 
+   // The minimum size should be enough to show a row and a half, if needed.
+   auto collapse_state = PinnedTabContainerView().GetTabStripCollapseState();
+-  const int num_children =
+-      PinnedTabContainerView().collection_node_->GetDirectChildren().size();
++  const int num_children = std::ranges::count_if(
++      PinnedTabContainerView().collection_node_->GetDirectChildren(),
++      [this](const views::View* child) { return CanBeVisible(child); });
++  if (num_children == 0) {
++    return gfx::Size();
++  }
+   const float min_rows = std::min(
+       (collapse_state != tabs::VerticalTabStripCollapseState::kExpanded ? 1.5f
+                                                                         : 1.0f),
+@@ -59,9 +63,14 @@
+ 
+   int x = 0;
+   int y = 0;
+-  int children_on_row = children.size();
++  int children_on_row = std::ranges::count_if(
++      children,
++      [this](const views::View* child) { return CanBeVisible(child); });
+ 
+   if (children_on_row == 0) {
++    for (auto* child : children) {
++      layouts.child_layouts.emplace_back(child, false, gfx::Rect());
++    }
+     layouts.host_size = gfx::Size(0, 0);
+     return layouts;
+   }
+@@ -69,7 +78,8 @@
+   // Child width will be uniform and match the largest child's width.
+   bool contains_split = false;
+   for (const auto& i : PinnedTabContainerView().collection_node_->children()) {
+-    if (i->type() == TabCollectionNode::Type::SPLIT) {
++    if (i->type() == TabCollectionNode::Type::SPLIT &&
++        CanBeVisible(i->view())) {
+       contains_split = true;
+     }
+   }
+@@ -115,7 +125,8 @@
+ 
+     auto drag_data =
+         PinnedTabContainerView().GetVisualDataForDraggedView(*child);
+-    const bool should_show_child = !(drag_data && drag_data->should_hide);
++    const bool should_show_child =
++        CanBeVisible(child) && !(drag_data && drag_data->should_hide);
+     if (!should_show_child) {
+       layouts.child_layouts.emplace_back(child, false, gfx::Rect());
+       continue;
+--- a/chrome/browser/ui/views/tabs/common/tab_strip_collection_controller.cc
++++ b/chrome/browser/ui/views/tabs/common/tab_strip_collection_controller.cc
+@@ -11,6 +11,7 @@
+ #include <variant>
+ 
+ #include "base/check_deref.h"
++#include "base/functional/callback_helpers.h"
+ #include "base/i18n/rtl.h"
+ #include "base/memory/weak_ptr.h"
+ #include "base/metrics/histogram_functions.h"
+@@ -57,6 +58,8 @@
+ #include "components/tabs/public/tab_context_menu_command.h"
+ #include "components/tabs/public/tab_group.h"
+ #include "components/tabs/public/tab_interface.h"
++#include "lithium/browser/ui/workspaces/workspace_controller.h"
++#include "lithium/browser/ui/workspaces/workspace_tab_state.h"
+ #include "content/public/browser/peak_gpu_memory_tracker_factory.h"
+ #include "ui/base/l10n/l10n_util.h"
+ #include "ui/compositor/compositor.h"
+@@ -114,6 +117,18 @@
+       base::BindRepeating(
+           &TabStripCollectionController::OnFocusAnimationUpdated,
+           base::Unretained(this)));
++
++  if (auto* workspaces =
++          lithium::WorkspaceController::From(browser_view_->browser())) {
++    const auto update = base::BindRepeating(
++        &TabStripCollectionController::UpdateWorkspaceVisibility,
++        base::Unretained(this));
++    workspaces_changed_subscription_ =
++        workspaces->RegisterChangedCallback(update);
++    // The views reset their visibility when they leave a collapsed group.
++    child_moved_subscription_ = root_node_->RegisterOnChildMovedCallback(
++        base::IgnoreArgs<TabCollectionNode*>(update));
++  }
+ }
+ 
+ TabStripCollectionController::~TabStripCollectionController() {
+@@ -138,8 +153,12 @@
+     return nullptr;
+   }
+ 
+-  int adjacent_index =
+-      leading ? maybe_index.value() - 1 : maybe_index.value() + 1;
++  const int offset = leading ? -1 : 1;
++  int adjacent_index = maybe_index.value() + offset;
++  while (model_->ContainsIndex(adjacent_index) &&
++         lithium::IsTabHidden(model_->GetTabAtIndex(adjacent_index))) {
++    adjacent_index += offset;
++  }
+   if (!model_->ContainsIndex(adjacent_index)) {
+     return nullptr;
+   }
+@@ -190,6 +209,32 @@
+           : true));
+ }
+ 
++void TabStripCollectionController::UpdateWorkspaceVisibility() {
++  for (const auto type :
++       {TabCollectionNode::Type::PINNED, TabCollectionNode::Type::UNPINNED}) {
++    const TabCollectionNode* const container =
++        root_node_->GetChildNodeOfType(type);
++    if (!container) {
++      continue;
++    }
++    for (const auto& child : container->children()) {
++      // Groups and split views are entirely in one workspace.
++      const TabCollectionNode* node = child.get();
++      while (node && node->type() != TabCollectionNode::Type::TAB) {
++        node =
++            node->children().empty() ? nullptr : node->children().front().get();
++      }
++      const bool visible =
++          !node || !lithium::IsTabHidden(
++                       std::get<tabs::ConstDanglingUntriagedTabInterface>(
++                           node->GetNodeData()));
++      if (child->view() && child->view()->GetVisible() != visible) {
++        child->view()->SetVisible(visible);
++      }
++    }
++  }
++}
++
+ void TabStripCollectionController::ShiftTabNext(
+     const tabs::TabInterface* tab_interface) {
+   ShiftTabRelative(tab_interface, 1);
+@@ -853,6 +898,10 @@
+ 
+   const int start_index = maybe_start_index.value();
+   int target_index = start_index + offset;
++  while (model_->ContainsIndex(target_index) &&
++         lithium::IsTabHidden(model_->GetTabAtIndex(target_index))) {
++    target_index += offset;
++  }
+ 
+   const auto old_group = tab_interface->GetGroup();
+   std::optional<tab_groups::TabGroupId> focused_group = GetFocusedGroup();
+--- a/chrome/browser/ui/views/tabs/common/tab_strip_collection_controller.h
++++ b/chrome/browser/ui/views/tabs/common/tab_strip_collection_controller.h
+@@ -82,6 +82,9 @@
+   std::optional<SkColor> GetGroupColor(
+       const tabs::TabInterface* tab_interface) const;
+ 
++  // Leaves out the tabs and groups of workspaces that are not shown.
++  void UpdateWorkspaceVisibility();
++
+   void ShiftTabNext(const tabs::TabInterface* tab_interface);
+   void ShiftTabPrevious(const tabs::TabInterface* tab_interface);
+   void ExtendSelectionNext(const tabs::TabInterface* tab_interface,
+@@ -237,6 +240,9 @@
+ 
+   bool is_glass_frame_ = false;
+   base::CallbackListSubscription glass_frame_service_subscription_;
++
++  base::CallbackListSubscription workspaces_changed_subscription_;
++  base::CallbackListSubscription child_moved_subscription_;
+ };
+ 
+ #endif  // CHROME_BROWSER_UI_VIEWS_TABS_COMMON_TAB_STRIP_COLLECTION_CONTROLLER_H_
+--- a/chrome/browser/ui/views/tabs/common/unpinned_tab_container_view.cc
++++ b/chrome/browser/ui/views/tabs/common/unpinned_tab_container_view.cc
+@@ -328,6 +328,9 @@
+   for (auto& child_node : collection_node_->children()) {
+     auto* view = child_node->view();
+     CHECK(view);
++    if (!view->GetVisible()) {
++      continue;
++    }
+     if (is_horizontal) {
+       if (loc_in_container.x() >= view->bounds().right()) {
+         continue;
+--- a/chrome/browser/ui/views/tabs/common/unpinned_tab_container_view_vertical_layout.cc
++++ b/chrome/browser/ui/views/tabs/common/unpinned_tab_container_view_vertical_layout.cc
+@@ -40,7 +40,7 @@
+   int num_children = 0;
+   for (const auto* child :
+        UnpinnedTabContainerView().collection_node_->GetDirectChildren()) {
+-    bool should_show = true;
++    bool should_show = CanBeVisible(child);
+     if (focused_group_id.has_value()) {
+       std::optional<tab_groups::TabGroupId> group_id =
+           GetGroupIdForChild(child);

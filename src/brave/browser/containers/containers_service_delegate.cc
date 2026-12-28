@@ -35,6 +35,7 @@
 #include "content/public/browser/storage_partition.h"
 #include "content/public/browser/storage_partition_config.h"
 #include "crypto/hash.h"
+#include "lithium/browser/ui/workspaces/workspace_prefs.h"
 #include "services/network/public/mojom/cookie_manager.mojom.h"
 
 #if BUILDFLAG(ENABLE_SESSION_SERVICE)
@@ -87,10 +88,10 @@ void AppendOpenTabReferencedContainerIds(Profile* profile,
   });
 }
 
-// Appends the container ids of the saved pinned tabs, which are opened in them
-// later, to the given set.
-void AppendPinnedTabReferencedContainerIds(Profile* profile,
-                                           base::flat_set<std::string>& ids) {
+// Appends the container ids of the saved pinned tabs, and of the tabs that are
+// saved with their workspace, to the given set. They are opened later.
+void AppendSavedTabReferencedContainerIds(Profile* profile,
+                                          base::flat_set<std::string>& ids) {
   if (!profile) {
     return;
   }
@@ -102,6 +103,11 @@ void AppendPinnedTabReferencedContainerIds(Profile* profile,
     if (const auto* id = std::get_if<containers::ContainerId>(&specifier)) {
       ids.insert(id->value());
     }
+  }
+
+  for (const std::string& id :
+       lithium::GetSavedContainerIds(profile->GetPrefs())) {
+    ids.insert(id);
   }
 }
 
@@ -354,8 +360,8 @@ void ContainersServiceDelegate::MaybeRunOnReferencedContainerIdsLoaded() {
 
   AppendOpenTabReferencedContainerIds(base::to_address(profile_),
                                       pending_referenced_container_ids_);
-  AppendPinnedTabReferencedContainerIds(base::to_address(profile_),
-                                        pending_referenced_container_ids_);
+  AppendSavedTabReferencedContainerIds(base::to_address(profile_),
+                                       pending_referenced_container_ids_);
 
   // Reply via a task runner to avoid a synchronous reply in case everything is
   // ready immediately.
