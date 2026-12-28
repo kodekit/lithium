@@ -10,7 +10,7 @@ image for Intel Macs. Start it from the Actions tab, by pushing a tag such as
 2. One machine puts them together, links the app and makes the disk image. It
    is the artifact `Lithium-macos-x64` of the run.
 3. An Intel Mac opens the app from the disk image and loads a page. The log and
-   a screenshot are in the artifact `launch-test`.
+   screenshots are in the artifact `launch-test`.
 
 The first build takes many hours. Later ones reuse everything that did not
 change. If a compile job runs out of time or finds no machine, run the failed
