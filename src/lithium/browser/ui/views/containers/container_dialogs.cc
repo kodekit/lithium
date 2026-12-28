@@ -40,6 +40,7 @@
 #include "ui/base/models/dialog_model.h"
 #include "ui/base/models/dialog_model_host.h"
 #include "ui/base/ui_base_types.h"
+#include "ui/color/color_id.h"
 #include "ui/gfx/geometry/insets.h"
 #include "ui/views/accessibility/view_accessibility.h"
 #include "ui/views/bubble/bubble_dialog_model_host.h"
@@ -62,7 +63,6 @@ using containers::mojom::ContainerPtr;
 using containers::mojom::Icon;
 
 constexpr int kMaxListHeight = 320;
-constexpr int kContentWidth = 400;
 
 DEFINE_LOCAL_ELEMENT_IDENTIFIER_VALUE(kOkButtonId);
 DEFINE_LOCAL_ELEMENT_IDENTIFIER_VALUE(kNameFieldId);
@@ -396,11 +396,10 @@ void ShowManageContainersDialog(BrowserWindowInterface* browser) {
   auto scroll_view = std::make_unique<views::ScrollView>();
   scroll_view->SetHorizontalScrollBarMode(
       views::ScrollView::ScrollBarMode::kDisabled);
-  scroll_view->SetBackgroundColor(std::nullopt);
+  // Text is only sharp on an opaque layer.
+  scroll_view->SetBackgroundColor(ui::kColorDialogBackground);
   scroll_view->ClipHeightTo(0, kMaxListHeight);
   scroll_view->SetContents(std::move(list));
-  scroll_view->SetPreferredSize(
-      gfx::Size(kContentWidth, scroll_view->GetHeightForWidth(kContentWidth)));
 
   builder.SetInternalName("LithiumContainers")
       .SetTitle(l10n_util::GetStringUTF16(IDS_LITHIUM_CONTAINERS_TITLE))

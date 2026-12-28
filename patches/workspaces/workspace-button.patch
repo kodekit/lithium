@@ -88,7 +88,19 @@
    }
  
    views::View* button_to_paint_to_layer = new_tab_button_;
-@@ -572,6 +597,9 @@
+@@ -420,6 +445,11 @@
+ 
+ void HorizontalTabStripRegionViewOld::ChildPreferredSizeChanged(
+     views::View* child) {
++  if (child == workspace_button_ && tab_strip_set_) {
++    // Its width is part of the margin of the tab strip. Changing that only
++    // during the layout would be too late.
++    UpdateTabStripMargin();
++  }
+   PreferredSizeChanged();
+ }
+ 
+@@ -572,6 +602,9 @@
  }
  
  bool HorizontalTabStripRegionViewOld::HasLeadingButtons() const {
@@ -98,7 +110,7 @@
    if (combo_button_ && combo_button_->GetVisible() &&
        ((combo_button_->start_button() &&
          combo_button_->start_button()->GetVisible()) ||
-@@ -611,6 +639,9 @@
+@@ -611,6 +644,9 @@
    if (combo_button_) {
      UpdateBorderInsetsIfNeeded(combo_button_, border_insets);
    }
@@ -108,7 +120,7 @@
    if (new_tab_button_) {
      UpdateBorderInsetsIfNeeded(new_tab_button_, border_insets);
    }
-@@ -660,6 +691,13 @@
+@@ -660,6 +696,13 @@
          combo_button_->GetPreferredSize().width() +
          GetLayoutConstant(LayoutConstant::kTabStripPadding);
    }
@@ -122,7 +134,7 @@
  
    if (current_leading_width > 0) {
      tab_strip_left_margin = current_leading_width +
-@@ -745,6 +783,14 @@
+@@ -745,6 +788,14 @@
      // when it reports a preferred size of 0. See b/567198990.
      combo_button_->SetProperty(views::kViewIgnoredByLayoutKey, true);
  
@@ -137,7 +149,7 @@
      if (glic::GlicEnabling::IsProfileEligible(browser_view->GetProfile())) {
        tab_strip_action_container =
            std::make_unique<TabStripActionContainer>(browser);
-@@ -792,6 +838,9 @@
+@@ -792,6 +843,9 @@
    if (combo_button_) {
      RemoveChildViewT(std::exchange(combo_button_, nullptr));
    }
@@ -147,7 +159,7 @@
    if (new_tab_button_) {
      RemoveChildViewT(std::exchange(new_tab_button_, nullptr));
    }
-@@ -805,6 +854,9 @@
+@@ -805,6 +859,9 @@
    if (combo_button_ && IsHitInView(combo_button_, point)) {
      return false;
    }
@@ -157,7 +169,7 @@
    if (tab_strip_action_container_ &&
        tab_strip_action_container_->GetVisible() &&
        IsHitInView(tab_strip_action_container_, point)) {
-@@ -835,6 +887,9 @@
+@@ -835,6 +892,9 @@
    if (combo_button_) {
      children.emplace_back(combo_button_.get());
    }
@@ -167,7 +179,16 @@
    if (reserved_grab_handle_space_) {
      children.emplace_back(reserved_grab_handle_space_.get());
    }
-@@ -850,6 +905,9 @@
+@@ -846,10 +906,18 @@
+ 
+ void HorizontalTabStripRegionViewNew::ChildPreferredSizeChanged(
+     views::View* child) {
++  if (child == workspace_button_) {
++    // Its width is part of the margin of the tab strip. Changing that only
++    // during the layout would be too late.
++    UpdateTabStripMargin();
++  }
+   PreferredSizeChanged();
  }
  
  bool HorizontalTabStripRegionViewNew::HasLeadingButtons() const {
@@ -177,7 +198,7 @@
    if (combo_button_ && combo_button_->GetVisible() &&
        ((combo_button_->start_button() &&
          combo_button_->start_button()->GetVisible()) ||
-@@ -864,8 +922,15 @@
+@@ -864,8 +932,15 @@
    UpdateTabStripMargin();
    LayoutSuperclass<BaseTabStripRegionView>(this);
  
@@ -194,7 +215,7 @@
    }
  
    if (new_tab_button_ && tab_strip_view()) {
-@@ -1027,7 +1092,7 @@
+@@ -1027,7 +1102,7 @@
        views::kFlexBehaviorKey,
        views::FlexSpecification(views::MinimumFlexSizeRule::kScaleToZero,
                                 views::MaximumFlexSizeRule::kPreferred));
@@ -203,7 +224,7 @@
    AddChildViewAt(std::move(view), index);
    UpdateTabStripMargin();
  }
-@@ -1049,6 +1114,9 @@
+@@ -1049,6 +1124,9 @@
    if (combo_button_) {
      UpdateBorderInsetsIfNeeded(combo_button_, border_insets);
    }
@@ -213,7 +234,7 @@
  }
  
  void HorizontalTabStripRegionViewNew::UpdateTabStripMargin() {
-@@ -1085,6 +1153,13 @@
+@@ -1085,6 +1163,13 @@
          combo_button_->GetPreferredSize().width() +
          GetLayoutConstant(LayoutConstant::kTabStripPadding);
    }

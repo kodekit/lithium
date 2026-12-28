@@ -285,6 +285,17 @@
  constexpr gfx::Insets kFocusedHeaderChipInsets =
      gfx::Insets::TLBR(6, 12, 6, 10);
  constexpr gfx::Insets kFocusedUnfocusChipInsets =
+--- a/chrome/browser/ui/views/tabs/shared/tab_strip_flat_edge_button.cc
++++ b/chrome/browser/ui/views/tabs/shared/tab_strip_flat_edge_button.cc
+@@ -303,7 +303,7 @@
+ 
+ gfx::RoundedCornersF TabStripFlatEdgeButton::GetButtonCornerRadii() const {
+   constexpr float kFlatRadius = 2.0f;
+-  const float rounded_radius = corner_radius_.value_or(10.0f);
++  const float rounded_radius = corner_radius_.value_or(4.0f);
+   float flat_radius = kFlatRadius + ((rounded_radius - kFlatRadius) *
+                                      (1.0f - flat_edge_factor_));
+ 
 --- a/chrome/browser/ui/views/tabs/tab_strip_control_button.cc
 +++ b/chrome/browser/ui/views/tabs/tab_strip_control_button.cc
 @@ -61,7 +61,7 @@
