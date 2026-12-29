@@ -494,14 +494,21 @@ void WorkspaceController::Update() {
   }
 
   bool deselect = false;
-  for (auto& [tab, record] : tabs_) {
-    WorkspaceTabState& state = *record.state;
+  // Not all of `tabs_`: while a tab is being removed, its group is reported to
+  // have changed when the tab strip no longer has the tab. Asking whether such a
+  // tab is selected would be fatal.
+  for (int i = 0; i < tab_strip()->count(); ++i) {
+    const auto it = tabs_.find(tab_strip()->GetTabAtIndex(i));
+    if (it == tabs_.end()) {
+      continue;
+    }
+    WorkspaceTabState& state = *it->second.state;
     const bool hidden = state.workspace_id() != shown_workspace_;
     if (state.hidden() != hidden) {
       state.set_hidden(hidden);
       changed = true;
     }
-    deselect |= hidden && tab->IsSelected();
+    deselect |= hidden && tab_strip()->IsTabSelected(i);
   }
   if (deselect) {
     // The tab strip must not be changed while it reports a change.

@@ -67,15 +67,18 @@ also has to be notarised by Apple, which the script does not do.
 
 ## Status
 
-As of 28 December 2026, no macOS build has completed yet, so there is no disk
-image. macOS builds are paused. The Linux development build (`linux-dev`) works,
-and containers, the compact layout and workspaces were tried in it by hand.
+As of 29 December 2026 the Linux development build (`linux-dev`) works. macOS
+builds are paused and none has completed; to go on, change
+`.github/build-request`.
 
-- Not tried: anything on macOS, dragging tabs, and workspaces together with
-  split view or pinned tabs.
-- To go on, change `.github/build-request`. The run needs five free macOS
-  machines; GitHub cancels jobs that wait too long for one, and those can be
-  run again once the others have ended. Caches of earlier runs expire after a
-  while, so a later build may start from nothing.
-- `tools/tests/containers.py` checks on Linux that containers keep their data
-  apart.
+`tools/tests/` drives a Linux build in a virtual display. Give it the build with
+`LITHIUM_OUT=<source>/out/L`.
+
+| Test | Checks |
+| --- | --- |
+| `containers.py` | containers keep their data apart, also after a restart |
+| `container_groups.py` | tab groups and windows without an opener stay in their container |
+| `container_delete.py` | deleting a container erases its data at the next start, once no tab uses it |
+| `workspace_groups.py` | deleting a workspace that holds a tab group does not close the browser |
+
+Not tried: anything on macOS, and workspaces together with split view.

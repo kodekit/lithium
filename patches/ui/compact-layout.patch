@@ -76,8 +76,7 @@
      case LayoutConstant::kTabPreTitlePadding:
        return 8;
      case LayoutConstant::kTabVerticalPadding:
--      return 6;
-+      return 4;
+       return 6;
      case LayoutConstant::kTabHorizontalPadding:
        return 8;
      case LayoutConstant::kTabStackDistance:

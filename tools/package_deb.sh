@@ -93,7 +93,7 @@ declare -A owner=(
   [libcairo.so.2]='libcairo2' [libcups.so.2]='libcups2t64 | libcups2'
   [libcurl.so.4]='libcurl4t64 | libcurl4'
   [libdbus-1.so.3]='libdbus-1-3' [libexpat.so.1]='libexpat1'
-  [libdrm.so.2]='libdrm2' [libffi.so.7]='libffi8 | libffi7'
+  [libdrm.so.2]='libdrm2'
   [libgbm.so.1]='libgbm1' [libgcc_s.so.1]='libgcc-s1'
   [libgio-2.0.so.0]='libglib2.0-0t64 | libglib2.0-0'
   [libglib-2.0.so.0]='libglib2.0-0t64 | libglib2.0-0'

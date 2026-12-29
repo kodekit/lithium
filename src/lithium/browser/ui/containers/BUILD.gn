@@ -55,6 +55,7 @@ source_set("saved_tab_containers") {
     "//brave/components/containers/content/browser",
     "//brave/components/containers/core/browser",
     "//brave/components/containers/core/common",
+    "//brave/components/containers/core/mojom",
     "//chrome/browser/profiles:profile",
     "//components/prefs",
   ]

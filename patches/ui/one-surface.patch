@@ -28,6 +28,49 @@
    if (key.custom_theme) {
      key.custom_theme->AddColorMixers(provider, key);
    }
+--- a/chrome/browser/ui/views/frame/browser_frame_view_linux_native.cc
++++ b/chrome/browser/ui/views/frame/browser_frame_view_linux_native.cc
+@@ -5,9 +5,15 @@
+ #include "chrome/browser/ui/views/frame/browser_frame_view_linux_native.h"
+ 
+ #include "base/notreached.h"
++#include "cc/paint/paint_flags.h"
+ #include "chrome/browser/ui/views/frame/browser_frame_view_layout_linux_native.h"
+ #include "chrome/browser/ui/views/frame/browser_view.h"
++#include "third_party/skia/include/core/SkPath.h"
+ #include "ui/base/metadata/metadata_impl_macros.h"
++#include "ui/gfx/canvas.h"
++#include "ui/gfx/geometry/insets_f.h"
++#include "ui/gfx/geometry/rect_f.h"
++#include "ui/gfx/geometry/rrect_f.h"
+ #include "ui/linux/linux_ui.h"
+ #include "ui/views/window/frame_background.h"
+ #include "ui/views/window/frame_view_utils_linux.h"
+@@ -70,6 +76,24 @@
+   layout_->GetFrameProvider()->PaintWindowFrame(
+       canvas, GetLocalBounds(), GetTopAreaHeight(), ShouldPaintAsActive(),
+       GetInputInsets());
++
++  // The tab strip has the color of the toolbar, not that of the title bars of
++  // the desktop.
++  gfx::RectF top_area(GetLocalBounds());
++  top_area.set_height(GetTopAreaHeight());
++  gfx::Insets frame = layout_->GetFrameProvider()->GetFrameThicknessDip();
++  frame.SetToMax(GetInputInsets());
++  top_area.Inset(gfx::InsetsF::TLBR(frame.top(), frame.left(), 0,
++                                    frame.right()));
++  const float radius = GetRestoredCornerRadiusDip();
++  cc::PaintFlags flags;
++  flags.setAntiAlias(true);
++  flags.setColor(GetFrameColor(BrowserFrameActiveState::kUseCurrent));
++  canvas->DrawPath(
++      SkPath::RRect(gfx::RRectF(top_area, radius, radius, radius, radius, 0, 0,
++                                0, 0)
++                        .operator SkRRect()),
++      flags);
+ }
+ 
+ void BrowserFrameViewLinuxNative::MaybeUpdateCachedFrameButtonImages() {
 --- a/chrome/browser/ui/views/frame/browser_view.cc
 +++ b/chrome/browser/ui/views/frame/browser_view.cc
 @@ -1440,7 +1440,7 @@
@@ -52,3 +95,55 @@
        path_type == TabStyle::PathType::kHitTest) {
      float top_left_corner_radius = content_corner_radius;
      float top_right_corner_radius = content_corner_radius;
+@@ -659,11 +660,6 @@
+ }
+ 
+ int HorizontalTabStyleViews::GetStrokeThickness() const {
+-  if (delegate_->GetGroup().has_value() && !delegate_->IsInFocusedGroup() &&
+-      delegate_->IsActive()) {
+-    return TabGroupStyle::GetUnderlineStrokeThickness();
+-  }
+-
+   if (delegate_->IsActive()) {
+     return delegate_->GetStrokeThickness();
+   }
+--- a/chrome/browser/ui/views/tabs/tab_group_underline.cc
++++ b/chrome/browser/ui/views/tabs/tab_group_underline.cc
+@@ -81,12 +81,7 @@
+   const Tab* const tab = views::AsViewClass<Tab>(sibling_view);
+   CHECK(tab, base::NotFatalUntil::M162);
+ 
+-  // Active tabs need the rounded bits of the underline poking out the sides.
+-  if (tab->IsActive()) {
+-    return gfx::Insets::TLBR(0, -kStrokeThickness, 0, -kStrokeThickness);
+-  }
+-
+-  // Inactive tabs are inset like group headers.
++  // Tabs are inset like group headers.
+   const int left_inset = TabGroupUnderline::GetStrokeInset();
+   const int right_inset = TabGroupUnderline::GetStrokeInset();
+ 
+--- a/ui/views/window/frame_background.cc
++++ b/ui/views/window/frame_background.cc
+@@ -110,19 +110,9 @@
+                                      int width) const {
+ // Fill the top with the frame color first so we have a constant background
+ // for areas not covered by the theme image.
+-#if (BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)) && \
+-    BUILDFLAG(ENABLE_DESKTOP_AURA)
+-  ui::NativeTheme::FrameTopAreaExtraParams frame_top_area;
+-  frame_top_area.use_custom_frame = use_custom_frame_;
+-  frame_top_area.is_active = is_active_;
+-  frame_top_area.default_background_color = frame_color_;
+-  ui::NativeTheme::ExtraParams params(frame_top_area);
+-  native_theme->Paint(canvas->sk_canvas(), color_provider,
+-                      ui::NativeTheme::kFrameTopArea, ui::NativeTheme::kNormal,
+-                      gfx::Rect(x, y, width, top_area_height_), params);
+-#else
++  // Desktop themes would draw a title bar here. The tab strip has the color of
++  // the toolbar instead.
+   canvas->FillRect(gfx::Rect(x, y, width, top_area_height_), frame_color_);
+-#endif
+ 
+   // Draw the theme frame and overlay, if available.
+   // See ThemedBackground::PaintThemeCustomImage for details on the
