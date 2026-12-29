@@ -56,7 +56,7 @@ From Brave's patches/ and chromium_src/, written into Chromium's files.
  #include "chrome/browser/ui/webui_browser/webui_browser.h"
  #include "chrome/common/buildflags.h"
  #include "components/sessions/content/content_serialized_navigation_builder.h"
-@@ -51,6 +54,27 @@
+@@ -51,6 +54,28 @@
  
  namespace {
  
@@ -64,7 +64,7 @@ From Brave's patches/ and chromium_src/, written into Chromium's files.
 +// WebUI, see https://crrev.com/c/8287626.
 +void MaybeSetContainerSiteInstance(
 +    Profile* profile,
-+    const std::vector<SerializedNavigationEntry>& navigations,
++    base::span<const SerializedNavigationEntry> navigations,
 +    int selected_navigation,
 +    WebContents::CreateParams& create_params) {
 +  auto storage_partition_config =
@@ -73,7 +73,8 @@ From Brave's patches/ and chromium_src/, written into Chromium's files.
 +  if (!storage_partition_config) {
 +    return;
 +  }
-+  const GURL& url = navigations[selected_navigation].virtual_url();
++  const GURL& url =
++      navigations[static_cast<size_t>(selected_navigation)].virtual_url();
 +  if (!ChromeWebUIControllerFactory::GetInstance()->UseWebUIForURL(profile,
 +                                                                   url)) {
 +    create_params.site_instance = tab_util::GetSiteInstanceForNewTab(
@@ -84,7 +85,7 @@ From Brave's patches/ and chromium_src/, written into Chromium's files.
  std::unique_ptr<WebContents> CreateRestoredTab(
      BrowserWindowInterface* browser,
      base::span<const SerializedNavigationEntry> navigations,
-@@ -72,6 +96,8 @@
+@@ -72,6 +97,8 @@
        content::CreateMapWithDefaultSessionStorageNamespace(
            browser->GetProfile(), session_storage_namespace);
    WebContents::CreateParams create_params(browser->GetProfile());
