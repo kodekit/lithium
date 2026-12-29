@@ -28,8 +28,12 @@ for file in "${files[@]}"; do
   cp "$build/$file" "$app/"
 done
 cp "$build"/locales/*.pak "$app/locales/"
-for directory in MEIPreload PrivacySandboxAttestationsPreloaded; do
-  [ -d "$build/$directory" ] && cp -r "$build/$directory" "$app/"
+for directory in MEIPreload PrivacySandboxAttestationsPreloaded \
+    resources/accessibility; do
+  if [ -d "$build/$directory" ]; then
+    mkdir -p "$app/$(dirname "$directory")"
+    cp -r "$build/$directory" "$app/$directory"
+  fi
 done
 mv "$app/chrome" "$app/lithium"
 strip "$app/lithium" "$app/chrome_crashpad_handler" "$app"/*.so*
