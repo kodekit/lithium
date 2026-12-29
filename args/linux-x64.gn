@@ -1,0 +1,15 @@
+# Release build for 64-bit Linux.
+target_cpu = "x64"
+is_official_build = true
+
+# Chrome's own optimisation profile, fetched by tools/fetch.py.
+chrome_pgo_phase = 2
+
+# ThinLTO needs far more memory than a free CI runner has.
+use_thin_lto = false
+is_cfi = false
+
+use_mold = false
+use_vaapi = true
+enable_vr = false
+treat_warnings_as_errors = false

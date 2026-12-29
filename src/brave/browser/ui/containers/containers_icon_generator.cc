@@ -141,25 +141,25 @@ gfx::ImageSkia GenerateTemporaryContainerForegroundIcon(
 const gfx::VectorIcon& GetVectorIconFromIconType(mojom::Icon icon) {
   switch (icon) {
     case mojom::Icon::kPersonal:
-      return vector_icons::kAccountCircleIcon;
+      return kPersonFilledIcon;
     case mojom::Icon::kWork:
       return vector_icons::kWorkIcon;
     case mojom::Icon::kShopping:
-      return vector_icons::kShoppingBagIcon;
+      return vector_icons::kShoppingmodeIcon;
     case mojom::Icon::kSocial:
-      return kGroupCustomIcon;
+      return vector_icons::kChatIcon;
     case mojom::Icon::kEvents:
-      return kScheduleIcon;
+      return vector_icons::kCelebrationIcon;
     case mojom::Icon::kBanking:
       return kCreditCardIcon;
     case mojom::Icon::kStar:
-      return kStarIcon;
+      return vector_icons::kStarFilledIcon;
     case mojom::Icon::kTravel:
-      return vector_icons::kFlightIcon;
+      return kTravelExploreIcon;
     case mojom::Icon::kSchool:
-      return vector_icons::kLightbulb2Icon;
+      return kMenuBookIcon;
     case mojom::Icon::kPrivate:
-      return kIncognitoIcon;
+      return vector_icons::kLockIcon;
     case mojom::Icon::kMessaging:
       return vector_icons::kMailIcon;
   }

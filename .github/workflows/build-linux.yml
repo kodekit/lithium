@@ -1,0 +1,168 @@
+name: Build Linux
+
+# Start a build by hand from the Actions tab, or by changing
+# .github/build-request-linux on a branch.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['**']
+    paths: ['.github/build-request-linux']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-linux-${{ github.sha }}
+  cancel-in-progress: false
+
+env:
+  ARGS: linux-x64
+  CPU: x64
+  CCACHE_SLOPPINESS: time_macros,include_file_mtime,include_file_ctime
+  CCACHE_DEPEND: 'true'
+  CCACHE_MAXSIZE: 5G
+
+jobs:
+  compile:
+    name: Compile ${{ matrix.shard }}/5
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5]
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/ccache-${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Prepare the machine
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /opt/hostedtoolcache/CodeQL /usr/local/.ghcup /usr/share/swift
+          sudo apt-get update -q
+          sudo apt-get install -yq ccache gperf
+          df -h /
+      - uses: actions/cache/restore@v4
+        with:
+          path: ccache-${{ matrix.shard }}
+          key: linux-x64-${{ matrix.shard }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: linux-x64-${{ matrix.shard }}-
+      - run: tools/fetch.py build/src --target-cpu "$CPU"
+      - run: rm -rf build/downloads
+      - run: tools/apply.py build/src
+      - run: ccache --zero-stats
+      - name: Compile
+        run: >
+          tools/build.py build/src --args "$ARGS"
+          --shard ${{ matrix.shard }}/5 --minutes 290 --keep-going 0
+      - if: always()
+        run: ccache --show-stats --verbose; df -h /
+      - if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ccache-${{ matrix.shard }}
+          key: linux-x64-${{ matrix.shard }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+  package:
+    name: Link and package
+    needs: compile
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/ccache
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Prepare the machine
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /opt/hostedtoolcache/CodeQL /usr/local/.ghcup /usr/share/swift
+          sudo apt-get update -q
+          sudo apt-get install -yq ccache gperf
+          df -h /
+      - uses: actions/cache/restore@v4
+        with:
+          path: ccache-1
+          key: linux-x64-1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: linux-x64-1-
+      - uses: actions/cache/restore@v4
+        with:
+          path: ccache-2
+          key: linux-x64-2-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: linux-x64-2-
+      - uses: actions/cache/restore@v4
+        with:
+          path: ccache-3
+          key: linux-x64-3-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: linux-x64-3-
+      - uses: actions/cache/restore@v4
+        with:
+          path: ccache-4
+          key: linux-x64-4-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: linux-x64-4-
+      - uses: actions/cache/restore@v4
+        with:
+          path: ccache-5
+          key: linux-x64-5-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: linux-x64-5-
+      - uses: actions/cache/restore@v4
+        with:
+          path: ccache
+          key: linux-x64-package-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: linux-x64-package-
+      - name: Merge the caches
+        run: |
+          mkdir -p ccache
+          for part in ccache-[1-5]; do
+            [ -d "$part" ] || continue
+            rsync -a "$part/" ccache/
+            rm -rf "$part"
+          done
+          ccache --cleanup
+          ccache --zero-stats
+      - run: tools/fetch.py build/src --target-cpu "$CPU"
+      - run: rm -rf build/downloads
+      - run: tools/apply.py build/src
+      - run: tools/build.py build/src --args "$ARGS" --minutes 320 --keep-going 20
+      - if: always()
+        run: ccache --show-stats --verbose; df -h /
+      # So that another attempt goes on where this one stopped.
+      - if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ccache
+          key: linux-x64-package-${{ github.run_id }}-${{ github.run_attempt }}
+      - run: tools/package_deb.sh build/src lithium_amd64.deb
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lithium-debian-amd64
+          path: lithium_amd64.deb
+          compression-level: 0
+
+  launch:
+    name: Install and start on Debian 13
+    needs: package
+    if: ${{ !cancelled() && needs.package.result == 'success' }}
+    runs-on: ubuntu-24.04
+    container:
+      image: debian:13
+      options: --cap-add=SYS_ADMIN --security-opt seccomp=unconfined --security-opt apparmor=unconfined --shm-size=1g
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: lithium-debian-amd64
+      - run: apt-get update -q && apt-get install -yq ./lithium_amd64.deb xvfb openbox imagemagick curl
+      - run: tools/launch_test_linux.sh launch-test
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: launch-test
+          path: launch-test

@@ -11,7 +11,6 @@
 
 #include "brave/components/containers/core/mojom/containers.mojom.h"
 #include "third_party/skia/include/core/SkColor.h"
-#include "ui/gfx/color_palette.h"
 
 namespace containers {
 
@@ -27,18 +26,20 @@ inline constexpr auto kDefaultContainerIds = std::to_array({
     "f5d49086-1a5f-42b0-83fa-58682e5b8ba5",
 });
 
-// Background colors offered for containers: the tab group colors, in the
-// same order (grey, blue, red, yellow, green, pink, purple, cyan, orange).
-inline constexpr auto kContainerBackgroundColors = std::to_array<SkColor>({
-    gfx::kGoogleGrey700,
-    gfx::kGoogleBlue600,
-    gfx::kGoogleRed600,
-    gfx::kGoogleYellow600,
-    gfx::kGoogleGreen700,
-    gfx::kGooglePink700,
-    gfx::kGooglePurple500,
-    gfx::kGoogleCyan900,
-    gfx::kGoogleOrange400,
+// The colors to choose from. They are dark enough for a white icon on top and
+// light enough to stand out on a dark toolbar.
+inline constexpr SkColor kContainerBlue = SkColorSetRGB(0x3B, 0x78, 0xE0);
+inline constexpr SkColor kContainerRed = SkColorSetRGB(0xD6, 0x48, 0x40);
+inline constexpr SkColor kContainerGreen = SkColorSetRGB(0x2F, 0x92, 0x5C);
+inline constexpr SkColor kContainerPurple = SkColorSetRGB(0x88, 0x58, 0xD0);
+inline constexpr SkColor kContainerOrange = SkColorSetRGB(0xD8, 0x73, 0x28);
+inline constexpr SkColor kContainerCyan = SkColorSetRGB(0x1E, 0x90, 0x9E);
+inline constexpr SkColor kContainerPink = SkColorSetRGB(0xCC, 0x4C, 0x8A);
+inline constexpr SkColor kContainerYellow = SkColorSetRGB(0xB8, 0x8A, 0x14);
+
+inline constexpr auto kContainerColors = std::to_array<SkColor>({
+    kContainerBlue, kContainerRed, kContainerGreen, kContainerPurple,
+    kContainerOrange, kContainerCyan, kContainerPink, kContainerYellow,
 });
 
 // Creates a list of default containers with localized names and icon

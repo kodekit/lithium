@@ -12,7 +12,4 @@
   <message name="IDS_CONTAINERS_DEFAULT_SCHOOL_NAME" desc="Default name for the School browsing container">
     School
   </message>
-  <message name="IDS_CONTAINERS_TEMPORARY_NAME" desc="Name of a temporary container. The placeholder is a short random tag that tells temporary containers apart.">
-    Temporary <ph name="TAG">$1<ex>3F9A</ex></ph>
-  </message>
 </grit-part>

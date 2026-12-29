@@ -90,11 +90,13 @@ void WorkspaceButton::Update() {
   if (!controller) {
     return;
   }
-  // As long as there is only the main workspace, there is no need to name it.
+  // Only named workspaces show their name.
   std::u16string name;
+  bool in_named_workspace = false;
   if (!controller->service()->GetWorkspaces().empty()) {
     const std::optional<Workspace> workspace =
         controller->service()->GetWorkspace(controller->shown_workspace());
+    in_named_workspace = workspace.has_value();
     name = workspace ? workspace->name
                      : l10n_util::GetStringUTF16(IDS_LITHIUM_MAIN_WORKSPACE);
   }
@@ -106,7 +108,9 @@ void WorkspaceButton::Update() {
   SetTooltipText(tooltip);
   GetViewAccessibility().SetName(tooltip);
 
-  const std::u16string text = has_space_for_name_ ? name : std::u16string();
+  const std::u16string text = has_space_for_name_ && in_named_workspace
+                                  ? name
+                                  : std::u16string();
   if (GetText() != text) {
     SetText(text);
     UpdateColors();

@@ -21,7 +21,9 @@ import sys
 import time
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-TARGET = 'chrome'
+TARGETS = ['chrome']
+if platform.system() == 'Linux':
+    TARGETS.append('chrome_sandbox')
 
 
 def write_args(out, names, ccache):
@@ -40,7 +42,7 @@ def write_args(out, names, ccache):
 
 def write_shard(ninja, out, shard):
     index, count = (int(n) for n in shard.split('/'))
-    listing = subprocess.run([ninja, '-C', out, '-t', 'inputs', TARGET],
+    listing = subprocess.run([ninja, '-C', out, '-t', 'inputs', *TARGETS],
                              check=True, stdout=subprocess.PIPE, text=True)
     objects = [line for line in listing.stdout.splitlines()
                if line.endswith('.o')]
@@ -107,7 +109,7 @@ def main():
     if options.shard:
         command += write_shard(ninja, out, options.shard)
     else:
-        command.append(TARGET)
+        command += TARGETS
     started = time.monotonic()
     result = run(command, options.minutes)
     print(f'ninja ran for {(time.monotonic() - started) / 60:.0f} minutes',

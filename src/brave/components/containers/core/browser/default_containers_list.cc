@@ -17,22 +17,22 @@ std::vector<mojom::ContainerPtr> CreateDefaultContainersList() {
       kDefaultContainerIds[0],
       l10n_util::GetStringUTF8(IDS_CONTAINERS_DEFAULT_PERSONAL_NAME),
       mojom::Icon::kPersonal,
-      kContainerBackgroundColors[1]));
+      kContainerBlue));
   default_containers.push_back(mojom::Container::New(
       kDefaultContainerIds[1],
       l10n_util::GetStringUTF8(IDS_CONTAINERS_DEFAULT_WORK_NAME),
       mojom::Icon::kWork,
-      kContainerBackgroundColors[2]));
+      kContainerRed));
   default_containers.push_back(mojom::Container::New(
       kDefaultContainerIds[2],
       l10n_util::GetStringUTF8(IDS_CONTAINERS_DEFAULT_SOCIAL_NAME),
       mojom::Icon::kSocial,
-      kContainerBackgroundColors[6]));
+      kContainerPurple));
   default_containers.push_back(mojom::Container::New(
       kDefaultContainerIds[3],
       l10n_util::GetStringUTF8(IDS_CONTAINERS_DEFAULT_SCHOOL_NAME),
       mojom::Icon::kSchool,
-      kContainerBackgroundColors[4]));
+      kContainerGreen));
 
   DCHECK_EQ(default_containers.size(), kDefaultContainerIds.size());
 

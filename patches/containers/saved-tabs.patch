@@ -1,0 +1,135 @@
+--- a/chrome/browser/prefs/BUILD.gn
++++ b/chrome/browser/prefs/BUILD.gn
+@@ -57,6 +57,7 @@
+   ]
+ 
+   deps = [
++    "//lithium/browser/ui/containers:saved_tab_containers",
+     ":prefs",
+     ":util",
+     "//chrome/browser:browser_process",
+--- a/chrome/browser/prefs/browser_prefs.cc
++++ b/chrome/browser/prefs/browser_prefs.cc
+@@ -232,6 +232,7 @@
+ #include "content/public/browser/render_process_host.h"
+ #include "content/public/common/buildflags.h"
+ #include "extensions/buildflags/buildflags.h"
++#include "lithium/browser/ui/containers/saved_tab_containers.h"
+ #include "net/http/http_server_properties_manager.h"
+ #include "pdf/buildflags.h"
+ #include "printing/buildflags/buildflags.h"
+@@ -2256,6 +2257,7 @@
+   syncer::SyncPrefs::RegisterProfilePrefs(registry);
+   syncer::SyncTransportDataPrefs::RegisterProfilePrefs(registry);
+   TemplateURLPrepopulateData::RegisterProfilePrefs(registry);
++  lithium::RegisterSavedTabContainerPrefs(registry);
+   tab_groups::prefs::RegisterProfilePrefs(registry);
+   translate::TranslatePrefs::RegisterProfilePrefs(registry);
+   ttc::RegisterProfilePrefs(registry);
+--- a/chrome/browser/ui/tabs/saved_tab_groups/BUILD.gn
++++ b/chrome/browser/ui/tabs/saved_tab_groups/BUILD.gn
+@@ -155,6 +155,7 @@
+     "//components/tabs:public",
+     "//components/user_education/common",
+     "//content/public/browser",
++    "//lithium/browser/ui/containers:saved_tab_containers",
+     "//ui/base",
+     "//ui/color:color_headers",
+     "//ui/compositor",
+--- a/chrome/browser/ui/tabs/saved_tab_groups/local_tab_group_listener.cc
++++ b/chrome/browser/ui/tabs/saved_tab_groups/local_tab_group_listener.cc
+@@ -28,6 +28,7 @@
+ #include "components/tabs/public/tab_interface.h"
+ #include "content/public/browser/navigation_handle.h"
+ #include "content/public/browser/web_contents.h"
++#include "lithium/browser/ui/containers/saved_tab_containers.h"
+ #include "ui/base/mojom/window_open_disposition.mojom-shared.h"
+ #include "url/gurl.h"
+ 
+@@ -136,6 +137,8 @@
+ 
+   service_->AddTab(local_id_, local_tab_id, tab.title(), tab.url(),
+                    relative_index_of_tab_in_group);
++  lithium::SaveContainerOfAddedTab(service_, local_id_, local_tab_id,
++                                   local_tab->GetContents());
+ 
+   MostRecentSharedTabUpdateStore* most_recent_shared_tab_update_store =
+       MostRecentSharedTabUpdateStore::From(
+--- a/chrome/browser/ui/tabs/saved_tab_groups/saved_tab_group_utils.cc
++++ b/chrome/browser/ui/tabs/saved_tab_groups/saved_tab_group_utils.cc
+@@ -64,6 +64,7 @@
+ #include "components/user_education/common/help_bubble/help_bubble_params.h"
+ #include "content/public/browser/web_contents.h"
+ #include "content/public/browser/web_contents_delegate.h"
++#include "lithium/browser/ui/containers/saved_tab_containers.h"
+ #include "ui/base/base_window.h"
+ #include "ui/base/mojom/window_open_disposition.mojom-shared.h"
+ #include "ui/base/page_transition_types.h"
+@@ -545,6 +546,7 @@
+       contents->GetVisibleURL().is_empty() ? chrome::ChromeUINewTabURLAsGURL()
+                                            : contents->GetVisibleURL(),
+       contents->GetTitle(), saved_tab_group_id, /*position=*/std::nullopt);
++  lithium::SaveContainerOfTab(tab.saved_tab_guid(), contents);
+   return tab;
+ }
+ 
+@@ -555,12 +557,15 @@
+     Profile* profile,
+     ui::mojom::WindowOpenDisposition disposition,
+     std::optional<int> tabstrip_index,
+-    std::optional<tab_groups::TabGroupId> local_group_id) {
++    std::optional<tab_groups::TabGroupId> local_group_id,
++    const std::optional<content::StoragePartitionConfig>&
++        storage_partition_config) {
+   NavigateParams params(profile, url, ui::PAGE_TRANSITION_AUTO_BOOKMARK);
+   params.disposition = disposition;
+   params.browser = browser;
+   params.tabstrip_index = tabstrip_index.value_or(params.tabstrip_index);
+   params.group = local_group_id;
++  params.storage_partition_config = storage_partition_config;
+   params.navigation_initiated_from_sync = true;
+   params.window_action = NavigateParams::WindowAction::kNoAction;
+   base::WeakPtr<content::NavigationHandle> handle = Navigate(&params);
+--- a/chrome/browser/ui/tabs/saved_tab_groups/saved_tab_group_utils.h
++++ b/chrome/browser/ui/tabs/saved_tab_groups/saved_tab_group_utils.h
+@@ -18,6 +18,7 @@
+ #include "components/sync/base/collaboration_id.h"
+ #include "components/tabs/public/tab_group.h"
+ #include "components/user_education/common/help_bubble/help_bubble_params.h"
++#include "content/public/browser/storage_partition_config.h"
+ #include "ui/base/interaction/element_tracker.h"
+ #include "ui/base/mojom/window_open_disposition.mojom-forward.h"
+ #include "url/gurl.h"
+@@ -109,7 +110,9 @@
+       Profile* profile,
+       ui::mojom::WindowOpenDisposition disposition,
+       std::optional<int> tabstrip_index = std::nullopt,
+-      std::optional<tab_groups::TabGroupId> local_group_id = std::nullopt);
++      std::optional<tab_groups::TabGroupId> local_group_id = std::nullopt,
++      const std::optional<content::StoragePartitionConfig>&
++          storage_partition_config = std::nullopt);
+ 
+   // Returns whether a navigation was initiated from sync.
+   static bool WasNavigationInitiatedFromSync(
+--- a/chrome/browser/ui/tabs/saved_tab_groups/tab_group_sync_delegate_desktop.cc
++++ b/chrome/browser/ui/tabs/saved_tab_groups/tab_group_sync_delegate_desktop.cc
+@@ -26,6 +26,7 @@
+ #include "components/tab_groups/tab_group_id.h"
+ #include "components/tabs/public/tab_interface.h"
+ #include "content/public/browser/navigation_handle.h"
++#include "lithium/browser/ui/containers/saved_tab_containers.h"
+ #include "ui/base/mojom/window_open_disposition.mojom-shared.h"
+ #include "ui/gfx/range/range.h"
+ 
+@@ -125,7 +126,10 @@
+   content::NavigationHandle* navigation_handle =
+       SavedTabGroupUtils::OpenTabInBrowser(
+           saved_tab.url(), browser, browser->GetProfile(),
+-          ui::mojom::WindowOpenDisposition::kNewBackgroundTab);
++          ui::mojom::WindowOpenDisposition::kNewBackgroundTab,
++          /*tabstrip_index=*/std::nullopt, /*local_group_id=*/std::nullopt,
++          lithium::GetPartitionOfSavedTab(browser->GetProfile(),
++                                          saved_tab.saved_tab_guid()));
+   if (!navigation_handle) {
+     return nullptr;
+   }

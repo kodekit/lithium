@@ -1,24 +1,26 @@
 --- a/chrome/browser/browsing_data/BUILD.gn
 +++ b/chrome/browser/browsing_data/BUILD.gn
-@@ -99,6 +99,7 @@
+@@ -99,6 +99,8 @@
    deps = [
      ":browsing_data",
      ":constants",
 +    "//brave/browser/containers",
++    "//brave/components/containers/core/common",
      "//chrome/browser:browser_process",
      "//chrome/browser:browser_process_platform_part",
      "//chrome/browser/autocomplete",
 --- a/chrome/browser/browsing_data/chrome_browsing_data_remover_delegate.cc
 +++ b/chrome/browser/browsing_data/chrome_browsing_data_remover_delegate.cc
-@@ -30,6 +30,7 @@
+@@ -30,6 +30,8 @@
  #include "base/task/thread_pool.h"
  #include "base/time/time.h"
  #include "base/trace_event/trace_event.h"
 +#include "brave/browser/containers/used_container_storage_partitions.h"
++#include "brave/components/containers/core/common/features.h"
  #include "build/build_config.h"
  #include "chrome/browser/autocomplete/zero_suggest_cache_service_factory.h"
  #include "chrome/browser/autofill/autofill_entity_data_manager_factory.h"
-@@ -1522,6 +1523,25 @@
+@@ -1522,6 +1524,26 @@
        }
      }
    }
@@ -31,7 +33,8 @@
 +      remove_mask &
 +      content::BrowsingDataRemover::DATA_TYPE_ON_STORAGE_PARTITION;
 +  if (!filter_builder->GetStoragePartitionConfig().has_value() &&
-+      container_remove_mask) {
++      container_remove_mask &&
++      base::FeatureList::IsEnabled(containers::features::kContainers)) {
 +    for (const content::StoragePartitionConfig& partition :
 +         containers::GetUsedContainerStoragePartitionConfigs(profile_)) {
 +      auto container_filter_builder = filter_builder->Copy();

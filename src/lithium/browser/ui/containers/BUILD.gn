@@ -37,3 +37,25 @@ source_set("containers") {
     "//url",
   ]
 }
+
+source_set("saved_tab_containers") {
+  sources = [
+    "saved_tab_containers.cc",
+    "saved_tab_containers.h",
+  ]
+
+  public_deps = [
+    "//components/saved_tab_groups/public",
+    "//content/public/browser",
+  ]
+
+  deps = [
+    "//base",
+    "//brave/browser/containers",
+    "//brave/components/containers/content/browser",
+    "//brave/components/containers/core/browser",
+    "//brave/components/containers/core/common",
+    "//chrome/browser/profiles:profile",
+    "//components/prefs",
+  ]
+}

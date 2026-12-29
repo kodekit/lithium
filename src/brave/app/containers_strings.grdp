@@ -6,16 +6,13 @@
       No container
     </message>
     <message name="IDS_CXMENU_OPEN_IN_CONTAINER" desc="Tab menu item that opens a copy of the page in a container in a new tab.">
-      Open a copy in a container
+      Open in container
     </message>
     <message name="IDS_CXMENU_OPEN_LINK_IN_CONTAINER" desc="Link menu item that opens the link in a container.">
-      Open link in a container
+      Open link in container
     </message>
     <message name="IDS_CXMENU_OPEN_CONTAINERS_SETTINGS" desc="The label of the context menu item for opening the Containers settings page.">
       Manage containers
-    </message>
-    <message name="IDS_CXMENU_NEW_TEMPORARY_CONTAINER" desc="Creates a new local-only temporary container and opens the URL in it.">
-      New temporary container
     </message>
   </if>
   <if expr="use_titlecase">
@@ -23,16 +20,13 @@
       No Container
     </message>
     <message name="IDS_CXMENU_OPEN_IN_CONTAINER" desc="Tab menu item that opens a copy of the page in a container in a new tab.">
-      Open a Copy in a Container
+      Open in Container
     </message>
     <message name="IDS_CXMENU_OPEN_LINK_IN_CONTAINER" desc="Link menu item that opens the link in a container.">
-      Open Link in a Container
+      Open Link in Container
     </message>
     <message name="IDS_CXMENU_OPEN_CONTAINERS_SETTINGS" desc="The label of the context menu item for opening the Containers settings page.">
       Manage Containers
-    </message>
-    <message name="IDS_CXMENU_NEW_TEMPORARY_CONTAINER" desc="Creates a new local-only temporary container and opens the URL in it.">
-      New Temporary Container
     </message>
   </if>
 </grit-part>

@@ -12,7 +12,6 @@
 #include "brave/browser/ui/containers/containers_icon_generator.h"
 #include "brave/components/containers/core/mojom/containers.mojom.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
-#include "chrome/browser/ui/color/chrome_color_id.h"
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
 #include "chrome/grit/generated_resources.h"
 #include "components/tabs/public/tab_interface.h"
@@ -24,12 +23,10 @@
 #include "ui/base/models/image_model.h"
 #include "ui/base/mojom/menu_source_type.mojom.h"
 #include "ui/base/resource/resource_scale_factor.h"
-#include "ui/gfx/color_utils.h"
 #include "ui/gfx/geometry/insets.h"
 #include "ui/views/accessibility/view_accessibility.h"
 #include "ui/views/animation/ink_drop.h"
 #include "ui/views/animation/ink_drop_host.h"
-#include "ui/views/background.h"
 #include "ui/views/border.h"
 #include "ui/views/controls/highlight_path_generator.h"
 #include "ui/views/controls/menu/menu_runner.h"
@@ -40,11 +37,8 @@ namespace lithium {
 
 namespace {
 
-constexpr int kIconSize = 14;
-constexpr int kMaxWidth = 140;
-constexpr int kCornerRadius = 3;
-// Opacity of the container color behind the text.
-constexpr SkAlpha kBackgroundAlpha = 0x40;
+constexpr int kIconSize = 18;
+constexpr int kCornerRadius = kIconSize / 2;
 
 // Also reaches the views that have a layer of their own.
 void SchedulePaintOfAll(views::View* view) {
@@ -61,10 +55,7 @@ ContainerChip::ContainerChip(BrowserWindowInterface* browser)
                                              base::Unretained(this))),
       browser_(browser) {
   SetVisible(false);
-  SetBorder(views::CreateEmptyBorder(gfx::Insets::TLBR(0, 5, 0, 6)));
-  SetImageLabelSpacing(4);
-  SetMaxSize(gfx::Size(kMaxWidth, 0));
-  SetEnabledTextColors(kColorOmniboxText);
+  SetBorder(views::CreateEmptyBorder(gfx::Insets::VH(0, 2)));
   SetFocusBehavior(FocusBehavior::ACCESSIBLE_ONLY);
   views::InstallRoundRectHighlightPathGenerator(this, gfx::Insets(),
                                                 kCornerRadius);
@@ -88,16 +79,12 @@ void ContainerChip::Update(content::WebContents* contents) {
     return;
   }
   const std::u16string name = base::UTF8ToUTF16(container->name);
-  SetText(name);
   SetImageModel(STATE_NORMAL,
                 ui::ImageModel::FromImageSkia(containers::GenerateContainerIcon(
                     container->id, container->icon, container->background_color,
-                    kIconSize, kIconSize - 4,
+                    kIconSize, kIconSize - 6,
                     ui::GetScaleForMaxSupportedResourceScaleFactor(),
                     /*color_provider=*/nullptr)));
-  SetBackground(views::CreateRoundedRectBackground(
-      SkColorSetA(container->background_color, kBackgroundAlpha),
-      kCornerRadius));
   const std::u16string description =
       l10n_util::GetStringFUTF16(IDS_LITHIUM_CONTAINER_CHIP_TOOLTIP, name);
   SetTooltipText(description);

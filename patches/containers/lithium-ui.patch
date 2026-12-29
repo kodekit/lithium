@@ -1,13 +1,12 @@
 --- a/chrome/app/chrome_command_ids.h
 +++ b/chrome/app/chrome_command_ids.h
-@@ -534,6 +534,15 @@
+@@ -534,6 +534,14 @@
  #define IDC_EVERYTHING_MENU_TOGGLE_PIN 53323
  #define IDC_TAB_SCROLL_BUTTONS_TOGGLE_PIN 53324
  
 +// Lithium containers. NO_CONTAINER, the first id of the range, stands for "No
 +// Container" and the ones after it for the containers in the menu.
 +#define IDC_OPEN_IN_CONTAINER                                 53400
-+#define IDC_NEW_TEMPORARY_CONTAINER                           53401
 +#define IDC_OPEN_CONTAINERS_SETTING                           53402
 +#define IDC_OPEN_IN_CONTAINER_START                           53410
 +#define IDC_OPEN_IN_CONTAINER_NO_CONTAINER                    53410

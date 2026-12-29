@@ -2,7 +2,7 @@
 
 ## Plan
 
-Vivaldi and Helium draw tabs, buttons and the address bar as flat boxes with
+Vivaldi draws tabs, buttons and the address bar as flat boxes with
 small corners and little space around them. Chromium keeps nearly all of these
 sizes in a few places, so Lithium changes the numbers there instead of drawing
 its own window.
@@ -10,17 +10,26 @@ its own window.
 | What | Chromium | Lithium |
 | --- | --- | --- |
 | Height of a tab | 34 | 28 |
-| Address bar | 34 | 28 |
-| Toolbar buttons and tab strip buttons | 34 and 28 | 28 and 24 |
-| Corners of tabs | 10, with curved feet | 4, straight sides |
-| Corners of buttons, fields and the address bar | round ends | at most 4 |
+| Address bar | 34 | 30 |
+| Toolbar buttons and tab strip buttons | 34 and 28 | 30 and 26 |
+| Corners of tabs | 10, with curved feet | 6, straight sides |
+| Corners of buttons, fields and the address bar | round ends | at most 6 |
 
-Everything is in `patches/ui/compact-layout.patch`:
+Sizes are in `patches/ui/compact-layout.patch`:
 
 - `layout_constants.cc`: heights and spacing
 - `layout_provider.cc`: corners of all standard controls and dialogs
 - `tab_style.cc` and `horizontal_tab_style_views.cc`: shape of the tabs
 - the `.mm` files: position of the three window buttons on macOS
+
+`patches/ui/one-surface.patch` gives the tab strip and the toolbar one colour,
+with the active tab and the address bar as soft fields on it. The colours are
+worked out from the theme in `src/lithium/browser/ui/color`, so they also follow
+light and dark mode and the system theme.
+
+`patches/ui/defaults.patch` turns Memory Saver on, and leaves the buttons for
+AI Mode, Google Lens and tab search out of the way. All can be changed back in
+the settings.
 
 The larger sizes for touch screens are unchanged.
 

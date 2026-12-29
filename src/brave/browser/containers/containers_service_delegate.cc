@@ -88,21 +88,12 @@ void AppendOpenTabReferencedContainerIds(Profile* profile,
   });
 }
 
-// Appends the container ids of the saved pinned tabs, and of the tabs that are
-// saved with their workspace, to the given set. They are opened later.
+// Appends the container ids of the tabs that are saved with their workspace to
+// the given set. They are opened later.
 void AppendSavedTabReferencedContainerIds(Profile* profile,
                                           base::flat_set<std::string>& ids) {
   if (!profile) {
     return;
-  }
-
-  for (const base::Value& pinned_tab :
-       profile->GetPrefs()->GetList(prefs::kPinnedTabs)) {
-    containers::ContainerSpecifier specifier;
-    containers::DeserializeContainerSpecifier(pinned_tab, specifier);
-    if (const auto* id = std::get_if<containers::ContainerId>(&specifier)) {
-      ids.insert(id->value());
-    }
   }
 
   for (const std::string& id :

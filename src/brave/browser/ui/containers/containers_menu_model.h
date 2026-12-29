@@ -36,12 +36,8 @@ class ContainersMenuModel : public ui::SimpleMenuModel,
 
     virtual void OnContainerSelected(const mojom::ContainerPtr& container) = 0;
     virtual void OnNoContainerSelected() = 0;
-    virtual void OnNewTemporaryContainerSelected() = 0;
     virtual base::flat_set<std::string> GetCurrentContainerIds() = 0;
-    // Whether "No container" is checked, which by default it is when no
-    // container is.
-    virtual bool IsNoContainerChecked();
-    virtual void OnManageContainersSelected() = 0;
+    virtual void OpenContainersSettings() = 0;
     virtual float GetScaleFactor() = 0;
   };
 

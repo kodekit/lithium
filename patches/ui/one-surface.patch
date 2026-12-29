@@ -1,0 +1,54 @@
+--- a/chrome/browser/ui/color/BUILD.gn
++++ b/chrome/browser/ui/color/BUILD.gn
+@@ -59,6 +59,7 @@
+     "//components/compose:buildflags",
+     "//components/omnibox/common",
+     "//components/search",
++    "//lithium/browser/ui/color",
+     "//ui/base:buildflags",
+     "//ui/color",
+     "//ui/color:color_provider_utils_internal",
+--- a/chrome/browser/ui/color/chrome_color_mixers.cc
++++ b/chrome/browser/ui/color/chrome_color_mixers.cc
+@@ -21,6 +21,7 @@
+ #include "chrome/browser/ui/color/omnibox_color_mixer.h"
+ #include "chrome/browser/ui/color/product_specifications_color_mixer.h"
+ #include "chrome/browser/ui/color/tab_strip_color_mixer.h"
++#include "lithium/browser/ui/color/lithium_color_mixer.h"
+ #include "ui/color/color_provider_utils.h"
+ 
+ namespace {
+@@ -66,6 +67,9 @@
+   // Must be the last one in order to override other mixer colors.
+   AddNativeChromeColorMixer(provider, key);
+ 
++  // Builds on the native colors.
++  lithium::AddColorMixer(provider, key);
++
+   if (key.custom_theme) {
+     key.custom_theme->AddColorMixers(provider, key);
+   }
+--- a/chrome/browser/ui/views/frame/browser_view.cc
++++ b/chrome/browser/ui/views/frame/browser_view.cc
+@@ -1440,7 +1440,7 @@
+   // enough contrast, fall back to a stroke.  Always compute the contrast ratio
+   // against the active frame color, to avoid toggling the stroke on and off as
+   // the window activation state changes.
+-  constexpr float kMinimumContrastRatioForOutlines = 1.3f;
++  constexpr float kMinimumContrastRatioForOutlines = 1.1f;
+   const SkColor background_color = TabStyle::Get()->GetTabBackgroundColor(
+       TabStyle::TabSelectionState::kActive, /*hovered=*/false,
+       /*frame_active=*/true, GetColorProvider());
+--- a/chrome/browser/ui/views/tabs/common/horizontal_tab_style_views.cc
++++ b/chrome/browser/ui/views/tabs/common/horizontal_tab_style_views.cc
+@@ -87,8 +87,9 @@
+                                    tab_style()->GetSeparatorSize().width()) *
+                                   scale;
+ 
+-  // Selected, hover, and inactive tab fills are a detached squarcle tab.
++  // Tab fills are a detached squarcle tab.
+   if (path_type == TabStyle::PathType::kHighlight ||
++      path_type == TabStyle::PathType::kActiveTab ||
+       path_type == TabStyle::PathType::kHitTest) {
+     float top_left_corner_radius = content_corner_radius;
+     float top_right_corner_radius = content_corner_radius;

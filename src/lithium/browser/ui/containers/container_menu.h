@@ -37,13 +37,13 @@ class ContainerMenu : public containers::ContainersMenuModel::Delegate {
   // "New Tab in Container", for the New Tab button and the app menu.
   static std::unique_ptr<ContainerMenu> CreateForNewTab(
       BrowserWindowInterface* browser);
-  // "Open Link in Container", for links on a page inside `current_container`.
+  // "Open link in container", for links on a page inside `current_container`.
   static std::unique_ptr<ContainerMenu> CreateForLink(
       BrowserWindowInterface* browser,
       const GURL& url,
       const url::Origin& initiator_origin,
       const std::string& current_container);
-  // "Open a Copy in Container", for the tabs a tab context menu acts on.
+  // "Open in container", for the tabs a tab context menu acts on.
   static std::unique_ptr<ContainerMenu> CreateForTabs(
       TabStripModel* tab_strip,
       const std::vector<tabs::TabHandle>& tabs);
@@ -58,10 +58,8 @@ class ContainerMenu : public containers::ContainersMenuModel::Delegate {
   void OnContainerSelected(
       const containers::mojom::ContainerPtr& container) override;
   void OnNoContainerSelected() override;
-  void OnNewTemporaryContainerSelected() override;
   base::flat_set<std::string> GetCurrentContainerIds() override;
-  bool IsNoContainerChecked() override;
-  void OnManageContainersSelected() override;
+  void OpenContainersSettings() override;
   float GetScaleFactor() override;
 
  private:
@@ -72,12 +70,10 @@ class ContainerMenu : public containers::ContainersMenuModel::Delegate {
   static std::unique_ptr<ContainerMenu> Create(
       BrowserWindowInterface* browser,
       base::flat_set<std::string> current_ids,
-      bool no_container_checked,
       SelectedCallback callback);
 
   ContainerMenu(BrowserWindowInterface* browser,
                 base::flat_set<std::string> current_ids,
-                bool no_container_checked,
                 SelectedCallback callback);
 
   void Select(const containers::ContainerSpecifier& specifier);
@@ -85,7 +81,6 @@ class ContainerMenu : public containers::ContainersMenuModel::Delegate {
   // Menus can outlive their window by a moment while it closes.
   const base::WeakPtr<BrowserWindowInterface> browser_;
   const base::flat_set<std::string> current_ids_;
-  const bool no_container_checked_;
   const SelectedCallback callback_;
   std::unique_ptr<containers::ContainersMenuModel> model_;
 };

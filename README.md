@@ -23,7 +23,6 @@ picked up by changing one line.
 | `patches/` | Changes to Chromium's own files, in the order of `patches/series` |
 | `args/` | Build settings |
 | `tools/` | Scripts to download, patch, build and package |
-| `branding/` | Script that draws the icons |
 
 Rules that keep updates easy:
 
@@ -42,9 +41,8 @@ Lithium's own code is under the BSD licence that Chromium uses. The files in
 `src/brave` are from the [Brave browser](https://github.com/brave/brave-core)
 and under the [Mozilla Public License 2.0](src/brave/LICENSE). That licence
 asks you to tell people you give the app to where its source is: this
-repository. Vivaldi served as an example for the
-design; none of its code is included.
+repository. Vivaldi served as an example for
+the design; none of its code is included.
 
-The four `patches/containers/brave-*.patch` files and some small edits in
-`src/brave` were taken from the Helium browser's version of Brave's containers,
-under the same Mozilla licence. They are to be replaced.
+The `patches/containers/brave-*.patch` files are from Brave too and under the
+same Mozilla licence.

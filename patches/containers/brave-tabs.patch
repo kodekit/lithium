@@ -3,7 +3,13 @@ License, v. 2.0. If a copy of the MPL was not distributed with this file,
 You can obtain one at https://mozilla.org/MPL/2.0/.
 
 Copyright (c) 2025-2026, The Brave Authors
-Copyright (c) 2026, The Helium Authors
+Copyright (c) 2026, The Lithium Authors
+
+Connects Brave's containers to Chromium: tabs get the StoragePartition of their
+container, and the tabs and windows they open stay in it.
+
+From Brave's patches/ and chromium_src/, written into Chromium's files, except
+site_instance_impl.cc, which is Lithium's.
 --- a/chrome/app/generated_resources.grd
 +++ b/chrome/app/generated_resources.grd
 @@ -365,6 +365,8 @@
@@ -51,13 +57,13 @@ Copyright (c) 2026, The Helium Authors
  }
  
 +bool ChromeContentBrowserClient::ShouldInheritStoragePartition(
-+    const content::StoragePartitionConfig& partition_config) {
++    const content::StoragePartitionConfig& partition_config) const {
 +  return base::FeatureList::IsEnabled(containers::features::kContainers) &&
 +         containers::IsContainersStoragePartition(partition_config);
 +}
 +
 +bool ChromeContentBrowserClient::ShouldUseDefaultHostZoomMapForStoragePartition(
-+    const content::StoragePartitionConfig& partition_config) {
++    const content::StoragePartitionConfig& partition_config) const {
 +  return ShouldInheritStoragePartition(partition_config);
 +}
 +
@@ -71,9 +77,9 @@ Copyright (c) 2026, The Helium Authors
        content::BrowserContext* browser_context,
        const GURL& site) override;
 +  bool ShouldInheritStoragePartition(
-+      const content::StoragePartitionConfig& partition_config) override;
++      const content::StoragePartitionConfig& partition_config) const override;
 +  bool ShouldUseDefaultHostZoomMapForStoragePartition(
-+      const content::StoragePartitionConfig& partition_config) override;
++      const content::StoragePartitionConfig& partition_config) const override;
    std::unique_ptr<content::WebContentsViewDelegate> GetWebContentsViewDelegate(
        content::WebContents* web_contents) override;
    void RenderProcessWillLaunch(content::RenderProcessHost* host) override;
@@ -107,7 +113,7 @@ Copyright (c) 2026, The Helium Authors
    glic::ContextualCueingServiceFactory::GetInstance();
 --- a/chrome/browser/tab_contents/tab_util.cc
 +++ b/chrome/browser/tab_contents/tab_util.cc
-@@ -19,8 +19,10 @@
+@@ -19,8 +19,11 @@
  
  namespace tab_util {
  
@@ -116,20 +122,18 @@ Copyright (c) 2026, The Helium Authors
 +scoped_refptr<SiteInstance> GetSiteInstanceForNewTab(
 +    Profile* profile,
 +    GURL url,
-+    std::optional<content::StoragePartitionConfig> storage_partition_config) {
++    const std::optional<content::StoragePartitionConfig>&
++        storage_partition_config) {
    // Rewrite the |url| if necessary, to ensure that the SiteInstance is
    // associated with a |url| that will actually be loaded.  For example,
    // |url| set to chrome://newtab/ might actually result in a navigation to a
-@@ -28,6 +30,14 @@
+@@ -28,6 +31,11 @@
    content::BrowserURLHandler::GetInstance()->RewriteURLIfNecessary(&url,
                                                                     profile);
  
-+  // Tabs in a container have to start in its StoragePartition, whatever
-+  // they load first.
 +  if (storage_partition_config) {
 +    return SiteInstance::CreateForFixedStoragePartition(
-+        profile, SiteInstance::ShouldAssignSiteForURL(url) ? url : GURL(),
-+        *storage_partition_config);
++        profile, url, *storage_partition_config);
 +  }
 +
    // If |url| is a WebUI or extension, we set the SiteInstance up front so that
@@ -154,13 +158,13 @@ Copyright (c) 2026, The Helium Authors
 -// Returns a new SiteInstance for WebUI and app URLs. Returns NULL otherwise.
 -scoped_refptr<content::SiteInstance> GetSiteInstanceForNewTab(Profile* profile,
 -                                                              GURL url);
-+// Returns a new SiteInstance for WebUI and app URLs, or for any URL when
-+// |storage_partition_config| is set. Returns NULL otherwise.
++// Returns a new SiteInstance for WebUI and app URLs, and for all URLs in the
++// StoragePartition of a container. Returns NULL otherwise.
 +scoped_refptr<content::SiteInstance> GetSiteInstanceForNewTab(
 +    Profile* profile,
 +    GURL url,
-+    std::optional<content::StoragePartitionConfig> storage_partition_config =
-+        std::nullopt);
++    const std::optional<content::StoragePartitionConfig>&
++        storage_partition_config);
  
  }  // namespace tab_util
  
@@ -209,8 +213,8 @@ Copyright (c) 2026, The Helium Authors
    // an about:blank or a data url navigation.
    scoped_refptr<content::SiteInstance> source_site_instance;
  
-+  // StoragePartition of the container to open a new tab in, if any. Without
-+  // it, new tabs inherit the container of |source_site_instance|.
++  // Where a new tab keeps its data. If not set, it stays in the container of
++  // |source_site_instance|, if any.
 +  std::optional<content::StoragePartitionConfig> storage_partition_config;
 +
    // Optional URLLoaderFactory to facilitate blob URL loading.
@@ -273,14 +277,14 @@ Copyright (c) 2026, The Helium Authors
    if (base::FeatureList::IsEnabled(enterprise_reporting::kSaasUsageReporting)) {
 --- a/components/components_strings.grd
 +++ b/components/components_strings.grd
-@@ -345,6 +345,7 @@
+@@ -343,6 +343,7 @@
+       <part file="webapps_strings.grdp" />
+       <part file="wallet_strings.grdp" />
        <part file="collaboration_strings.grdp" />
++      <part file="../brave/components/resources/containers_strings.grdp" />
        <part file="contextual_cueing_strings.grdp" />
        <part file="contextual_tasks_strings.grdp" />
-+      <part file="../brave/components/resources/containers_strings.grdp" />
        <if expr="is_android">
-         <part file="android_system_error_page_strings.grdp" />
-         <part file="external_intents_strings.grdp" />
 --- a/components/components_strings.grd.gritdeps
 +++ b/components/components_strings.grd.gritdeps
 @@ -1,5 +1,6 @@
@@ -290,28 +294,9 @@ Copyright (c) 2026, The Helium Authors
  components/android_system_error_page_strings.grdp
  components/arc_strings.grdp
  components/autofill_payments_strings.grdp
---- a/content/browser/browsing_instance.cc
-+++ b/content/browser/browsing_instance.cc
-@@ -79,7 +79,7 @@
-   // `instance` is for a guest, we should always set the site to ensure that it
-   // carries guest information contained within SiteInfo.
-   if (SiteInstanceImpl::ShouldAssignSiteForUrlInfo(url_info) ||
--      isolation_context_.is_guest()) {
-+      isolation_context_.is_guest() || is_fixed_storage_partition()) {
-     if (base::FeatureList::IsEnabled(features::kPrecomputeSiteInfo)) {
-       instance->SetSiteInfoAndOriginalUrl(site_info, url_info.url);
-     } else {
 --- a/content/browser/host_zoom_map_impl.cc
 +++ b/content/browser/host_zoom_map_impl.cc
-@@ -16,6 +16,7 @@
- #include "content/browser/renderer_host/navigation_entry_impl.h"
- #include "content/browser/renderer_host/render_frame_host_impl.h"
- #include "content/browser/renderer_host/render_process_host_impl.h"
-+#include "content/browser/storage_partition_impl.h"
- #include "content/browser/web_contents/web_contents_impl.h"
- #include "content/public/browser/browser_context.h"
- #include "content/public/browser/browser_thread.h"
-@@ -122,6 +123,15 @@
+@@ -122,6 +122,14 @@
      StoragePartition* storage_partition) {
    CHECK_CURRENTLY_ON(BrowserThread::UI, base::NotFatalUntil::M160);
    CHECK(storage_partition);
@@ -319,27 +304,45 @@ Copyright (c) 2026, The Helium Authors
 +          ->browser()
 +          ->ShouldUseDefaultHostZoomMapForStoragePartition(
 +              storage_partition->GetConfig())) {
-+    return static_cast<StoragePartitionImpl*>(storage_partition)
-+        ->browser_context()
-+        ->GetDefaultStoragePartition()
-+        ->GetHostZoomMap();
++    return GetDefaultForBrowserContext(
++        static_cast<StoragePartitionImpl*>(storage_partition)
++            ->browser_context());
 +  }
    return storage_partition->GetHostZoomMap();
  }
  
+--- a/content/browser/site_instance_impl.cc
++++ b/content/browser/site_instance_impl.cc
+@@ -295,6 +295,13 @@
+ 
+ // static
+ bool SiteInstanceImpl::ShouldAssignSiteForUrlInfo(const UrlInfo& url_info) {
++  // Unassigned SiteInstances use the default StoragePartition, so a tab in a
++  // container would leave it by going to about:blank.
++  if (url_info.storage_partition_config &&
++      !url_info.storage_partition_config->is_default()) {
++    return true;
++  }
++
+   // Only empty document schemes can leave SiteInstances unassigned.
+   if (!std::ranges::contains(url::GetEmptyDocumentSchemes(),
+                              url_info.url.GetScheme())) {
 --- a/content/browser/web_contents/web_contents_impl.cc
 +++ b/content/browser/web_contents/web_contents_impl.cc
-@@ -5862,6 +5862,10 @@
-       // as long as they preserve the guest's StoragePartition.
-       site_instance =
-           SiteInstance::CreateForGuest(GetBrowserContext(), partition_config);
-+    } else if (GetContentClient()->browser()->ShouldInheritStoragePartition(
-+                   partition_config)) {
+@@ -5857,7 +5857,12 @@
+   // SiteInstance is created in a new BrowsingInstance.
+   scoped_refptr<SiteInstance> site_instance;
+   if (params.opener_suppressed) {
+-    if (is_guest) {
++    if (!is_guest &&
++        GetContentClient()->browser()->ShouldInheritStoragePartition(
++            partition_config)) {
 +      site_instance = SiteInstance::CreateForFixedStoragePartition(
 +          GetBrowserContext(), GURL(), partition_config);
-     } else {
-       site_instance = SiteInstance::Create(GetBrowserContext());
-     }
++    } else if (is_guest) {
+       // For guests, noopener windows can be created in a new BrowsingInstance
+       // as long as they preserve the guest's StoragePartition.
+       site_instance =
 --- a/content/public/browser/content_browser_client.cc
 +++ b/content/public/browser/content_browser_client.cc
 @@ -813,6 +813,16 @@
@@ -347,12 +350,12 @@ Copyright (c) 2026, The Helium Authors
  }
  
 +bool ContentBrowserClient::ShouldInheritStoragePartition(
-+    const StoragePartitionConfig& partition_config) {
++    const StoragePartitionConfig& partition_config) const {
 +  return false;
 +}
 +
 +bool ContentBrowserClient::ShouldUseDefaultHostZoomMapForStoragePartition(
-+    const StoragePartitionConfig& partition_config) {
++    const StoragePartitionConfig& partition_config) const {
 +  return false;
 +}
 +
@@ -361,19 +364,18 @@ Copyright (c) 2026, The Helium Authors
  }
 --- a/content/public/browser/content_browser_client.h
 +++ b/content/public/browser/content_browser_client.h
-@@ -1214,6 +1214,16 @@
+@@ -1214,6 +1214,15 @@
        BrowserContext* browser_context,
        const GURL& site);
  
-+  // Whether windows opened with noopener from a page in |partition_config|
-+  // should stay in that StoragePartition.
++  // Whether windows opened without an opener stay in `partition_config`.
 +  virtual bool ShouldInheritStoragePartition(
-+      const StoragePartitionConfig& partition_config);
++      const StoragePartitionConfig& partition_config) const;
 +
-+  // Whether pages in |partition_config| should share zoom levels with the
-+  // default StoragePartition.
++  // Whether `partition_config` shares its zoom levels with the default
++  // StoragePartition.
 +  virtual bool ShouldUseDefaultHostZoomMapForStoragePartition(
-+      const StoragePartitionConfig& partition_config);
++      const StoragePartitionConfig& partition_config) const;
 +
    // Allows the embedder to provide settings that determine if generated code
    // can be cached and the amount of disk space used for caching generated code.

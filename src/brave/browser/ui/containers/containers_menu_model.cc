@@ -13,6 +13,7 @@
 #include "brave/browser/ui/containers/container_model.h"
 #include "chrome/app/chrome_command_ids.h"
 #include "chrome/grit/generated_resources.h"
+#include "ui/base/accelerators/menu_label_accelerator_util.h"
 
 #if BUILDFLAG(IS_MAC)
 #include "ui/gfx/image/image_skia.h"
@@ -42,10 +43,6 @@ ContainersMenuModel::ContainersMenuModel(Delegate& delegate,
 
 ContainersMenuModel::~ContainersMenuModel() = default;
 
-bool ContainersMenuModel::Delegate::IsNoContainerChecked() {
-  return GetCurrentContainerIds().empty();
-}
-
 void ContainersMenuModel::BuildMenuItems() {
   // Trim the items to fit within the command ID range.
   const auto max_items = static_cast<size_t>(IDC_OPEN_IN_CONTAINER_END -
@@ -63,8 +60,9 @@ void ContainersMenuModel::BuildMenuItems() {
   // 2. Add items for each container.
   int index = 0;
   for (const auto& item : items_) {
-    AddCheckItem(ItemIndexToCommandId(index), base::UTF8ToUTF16(item.name()));
-    SetMayHaveMnemonicsAt(index + 1, false);
+    AddCheckItem(
+        ItemIndexToCommandId(index),
+        ui::EscapeMenuLabelAmpersands(base::UTF8ToUTF16(item.name())));
     SetIcon(index + 1,
 #if BUILDFLAG(IS_MAC)
             // On macOS, vector icon version of menu items are not supported.
@@ -84,10 +82,7 @@ void ContainersMenuModel::BuildMenuItems() {
   // 3. Add a separator.
   AddSeparator(ui::NORMAL_SEPARATOR);
 
-  // 4. Add an item to create a new temporary container.
-  AddItemWithStringId(IDC_NEW_TEMPORARY_CONTAINER,
-                      IDS_CXMENU_NEW_TEMPORARY_CONTAINER);
-  // 5. Add an item to open the management dialog.
+  // 4. Add an item to open the management dialog.
   AddItemWithStringId(IDC_OPEN_CONTAINERS_SETTING,
                       IDS_CXMENU_OPEN_CONTAINERS_SETTINGS);
 }
@@ -99,13 +94,8 @@ void ContainersMenuModel::ExecuteCommand(int command_id, int event_flags) {
     return;
   }
 
-  if (command_id == IDC_NEW_TEMPORARY_CONTAINER) {
-    delegate_->OnNewTemporaryContainerSelected();
-    return;
-  }
-
   if (command_id == IDC_OPEN_CONTAINERS_SETTING) {
-    delegate_->OnManageContainersSelected();
+    delegate_->OpenContainersSettings();
     return;
   }
 
@@ -121,7 +111,7 @@ void ContainersMenuModel::ContainerSelected(int command_id) {
 bool ContainersMenuModel::IsCommandIdChecked(int command_id) const {
   if (command_id == IDC_OPEN_IN_CONTAINER_START) {
     // IDC_OPEN_IN_CONTAINER_START is the command ID for the "No container"
-    return delegate_->IsNoContainerChecked();
+    return current_container_ids_.empty();
   }
 
   return current_container_ids_.contains(

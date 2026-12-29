@@ -4,7 +4,9 @@
 
 #include "lithium/browser/ui/containers/container_dialogs.h"
 
+#include <algorithm>
 #include <array>
+#include <iterator>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -102,6 +104,51 @@ class DialogSequence : public base::RefCounted<DialogSequence> {
   ShowDialog next_;
 };
 
+std::u16string GetColorName(SkColor color) {
+  using tab_groups::TabGroupColorId;
+  TabGroupColorId id = TabGroupColorId::kGrey;
+  switch (color) {
+    case containers::kContainerBlue:
+      id = TabGroupColorId::kBlue;
+      break;
+    case containers::kContainerRed:
+      id = TabGroupColorId::kRed;
+      break;
+    case containers::kContainerGreen:
+      id = TabGroupColorId::kGreen;
+      break;
+    case containers::kContainerPurple:
+      id = TabGroupColorId::kPurple;
+      break;
+    case containers::kContainerOrange:
+      id = TabGroupColorId::kOrange;
+      break;
+    case containers::kContainerCyan:
+      id = TabGroupColorId::kCyan;
+      break;
+    case containers::kContainerPink:
+      id = TabGroupColorId::kPink;
+      break;
+    case containers::kContainerYellow:
+      id = TabGroupColorId::kYellow;
+      break;
+  }
+  return tab_groups::GetTabGroupColorLabelMap().at(id);
+}
+
+// Containers can have a color that is no longer offered.
+size_t GetClosestColor(SkColor color) {
+  const auto distance = [color](SkColor other) {
+    const int red = SkColorGetR(color) - SkColorGetR(other);
+    const int green = SkColorGetG(color) - SkColorGetG(other);
+    const int blue = SkColorGetB(color) - SkColorGetB(other);
+    return red * red + green * green + blue * blue;
+  };
+  return std::distance(
+      std::begin(containers::kContainerColors),
+      std::ranges::min_element(containers::kContainerColors, {}, distance));
+}
+
 std::u16string GetIconName(Icon icon) {
   switch (icon) {
     case Icon::kPersonal:
@@ -154,17 +201,11 @@ class ContainerForm : public views::BoxLayoutView,
 
     AddLabel(IDS_LITHIUM_CONTAINER_COLOR_LABEL);
     std::vector<ChoiceRow::Choice> colors;
-    size_t selected_color = 0;
-    // The container colors are the tab group colors, in the same order.
-    const auto& color_names = tab_groups::GetTabGroupColorLabelMap();
-    auto color_name = color_names.begin();
-    for (SkColor color : containers::kContainerBackgroundColors) {
-      if (color == container_->background_color) {
-        selected_color = colors.size();
-      }
-      colors.push_back({.name = color_name->second, .color = color});
-      ++color_name;
+    for (SkColor color : containers::kContainerColors) {
+      colors.push_back({.name = GetColorName(color), .color = color});
     }
+    const size_t selected_color =
+        GetClosestColor(container_->background_color);
     color_row_ = AddChildView(std::make_unique<ChoiceRow>(
         l10n_util::GetStringUTF16(IDS_LITHIUM_CONTAINER_COLOR_LABEL), colors,
         selected_color));
@@ -197,7 +238,7 @@ class ContainerForm : public views::BoxLayoutView,
     result->name = base::UTF16ToUTF8(
         base::TrimWhitespace(name_->GetText(), base::TRIM_ALL));
     result->background_color =
-        containers::kContainerBackgroundColors[color_row_->selected()];
+        containers::kContainerColors[color_row_->selected()];
     result->icon = static_cast<Icon>(static_cast<int>(Icon::kMinValue) +
                                      static_cast<int>(icon_row_->selected()));
     return result;
@@ -319,9 +360,8 @@ ContainerPtr CreateNewContainer(size_t existing_count) {
   // Vary the color, so that new containers are easy to tell apart.
   return Container::New(
       std::string(), std::string(), Icon::kDefault,
-      containers::kContainerBackgroundColors
-          [(existing_count + 1) %
-           std::size(containers::kContainerBackgroundColors)]);
+      containers::kContainerColors[existing_count %
+                                   std::size(containers::kContainerColors)]);
 }
 
 std::unique_ptr<views::View> CreateListRow(

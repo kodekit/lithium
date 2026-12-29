@@ -31,10 +31,23 @@ You need Xcode, Python 3.11 or newer, about 100 GB of free disk space, and
 
 Use `arm64` and `mac-arm64` for Macs with an Apple chip.
 
-## On Linux, for development
+## On Linux
+
+You need Python 3.11 or newer and about 60 GB of free disk space. This makes a
+package for Debian 13, Ubuntu 22.04 and newer:
 
     tools/fetch.py build/src
     tools/apply.py build/src
+    tools/build.py build/src --args linux-x64
+    tools/package_deb.sh build/src lithium_amd64.deb
+
+The workflow [Build Linux](../.github/workflows/build-linux.yml) does the same
+on GitHub, spread over five machines, and then installs and starts the package
+on Debian 13. Start it from the Actions tab or by changing
+`.github/build-request-linux` on a branch.
+
+For development, a build with internal checks that links quickly:
+
     tools/build.py build/src --args linux-dev --out out/Dev
 
 ## Signing

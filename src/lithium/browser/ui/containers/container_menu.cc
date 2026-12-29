@@ -79,8 +79,7 @@ void OpenCopies(const std::vector<tabs::TabHandle>& tabs,
 // static
 std::unique_ptr<ContainerMenu> ContainerMenu::CreateForNewTab(
     BrowserWindowInterface* browser) {
-  return Create(browser, {}, /*no_container_checked=*/false,
-                base::BindRepeating(&OpenNewTab));
+  return Create(browser, {}, base::BindRepeating(&OpenNewTab));
 }
 
 // static
@@ -96,7 +95,7 @@ std::unique_ptr<ContainerMenu> ContainerMenu::CreateForLink(
   if (!current_container.empty()) {
     current.insert(current_container);
   }
-  return Create(browser, std::move(current), current_container.empty(),
+  return Create(browser, std::move(current),
                 base::BindRepeating(&OpenLink, url, initiator_origin));
 }
 
@@ -105,7 +104,6 @@ std::unique_ptr<ContainerMenu> ContainerMenu::CreateForTabs(
     TabStripModel* tab_strip,
     const std::vector<tabs::TabHandle>& tabs) {
   base::flat_set<std::string> current;
-  bool outside = false;
   bool eligible = false;
   for (tabs::TabHandle handle : tabs) {
     tabs::TabInterface* const tab = handle.Get();
@@ -114,9 +112,7 @@ std::unique_ptr<ContainerMenu> ContainerMenu::CreateForTabs(
     }
     eligible |= CanOpenInContainer(tab->GetContents()->GetVisibleURL());
     std::string id = GetContainerId(tab->GetContents());
-    if (id.empty()) {
-      outside = true;
-    } else {
+    if (!id.empty()) {
       current.insert(std::move(id));
     }
   }
@@ -124,7 +120,7 @@ std::unique_ptr<ContainerMenu> ContainerMenu::CreateForTabs(
     return nullptr;
   }
   return Create(tab_strip->delegate()->GetBrowserWindowInterface(),
-                std::move(current), outside,
+                std::move(current),
                 base::BindRepeating(&OpenCopies, tabs));
 }
 
@@ -132,23 +128,19 @@ std::unique_ptr<ContainerMenu> ContainerMenu::CreateForTabs(
 std::unique_ptr<ContainerMenu> ContainerMenu::Create(
     BrowserWindowInterface* browser,
     base::flat_set<std::string> current_ids,
-    bool no_container_checked,
     SelectedCallback callback) {
   if (!browser || !ShouldOfferContainers(browser->GetProfile())) {
     return nullptr;
   }
   return base::WrapUnique(new ContainerMenu(browser, std::move(current_ids),
-                                            no_container_checked,
                                             std::move(callback)));
 }
 
 ContainerMenu::ContainerMenu(BrowserWindowInterface* browser,
                              base::flat_set<std::string> current_ids,
-                             bool no_container_checked,
                              SelectedCallback callback)
     : browser_(browser->GetWeakPtr()),
       current_ids_(std::move(current_ids)),
-      no_container_checked_(no_container_checked),
       callback_(std::move(callback)) {
   // The model asks its delegate for details while it is being built, so it has
   // to come last.
@@ -167,25 +159,11 @@ void ContainerMenu::OnNoContainerSelected() {
   Select(containers::ContainerSpecifier());
 }
 
-void ContainerMenu::OnNewTemporaryContainerSelected() {
-  if (!browser_) {
-    return;
-  }
-  containers::ContainersService* const service =
-      ContainersServiceFactory::GetForProfile(browser_->GetProfile());
-  Select(containers::ContainerId(
-      service->CreateAndPersistTemporaryContainer()->id));
-}
-
 base::flat_set<std::string> ContainerMenu::GetCurrentContainerIds() {
   return current_ids_;
 }
 
-bool ContainerMenu::IsNoContainerChecked() {
-  return no_container_checked_;
-}
-
-void ContainerMenu::OnManageContainersSelected() {
+void ContainerMenu::OpenContainersSettings() {
   if (browser_) {
     ShowManageContainersDialog(browser_.get());
   }
