@@ -1,0 +1,47 @@
+name: Repackage macOS
+
+# Packs the app of an earlier "Build macOS" run again and tests the result, for
+# changes that affect only the disk image. See .github/repackage-request.
+on:
+  push:
+    branches: ['**']
+    paths: ['.github/repackage-request']
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  repackage:
+    name: Repackage and launch on an Intel Mac
+    runs-on: macos-26-intel
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - id: request
+        run: |
+          echo "run=$(sed -n 's/^run: *//p' .github/repackage-request)" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          name: Lithium-macos-x64
+          path: earlier
+          run-id: ${{ steps.request.outputs.run }}
+          github-token: ${{ github.token }}
+      - name: Take the app out of the earlier image
+        run: |
+          mkdir image app
+          hdiutil attach earlier/Lithium-macos-x64.dmg -nobrowse -readonly -mountpoint image
+          ditto image/Lithium.app app/Lithium.app
+          hdiutil detach image
+      - run: tools/package_dmg.sh app/Lithium.app Lithium-macos-x64.dmg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Lithium-macos-x64
+          path: Lithium-macos-x64.dmg
+          compression-level: 0
+      - run: tools/launch_test.sh Lithium-macos-x64.dmg launch-test
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: launch-test
+          path: launch-test
