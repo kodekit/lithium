@@ -24,14 +24,32 @@ env:
   CCACHE_MAXSIZE: 20G
 
 jobs:
+  # A line such as "parts: [5]" in .github/build-request compiles only these
+  # parts and saves them for another run, for when GitHub had too few Macs.
+  plan:
+    name: Plan
+    runs-on: ubuntu-24.04
+    outputs:
+      parts: ${{ steps.parts.outputs.parts }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: parts
+        run: |
+          parts=
+          if [ "$GITHUB_EVENT_NAME $GITHUB_REF_TYPE" = 'push branch' ]; then
+            parts=$(sed -n 's/^parts: *//p' .github/build-request | tail -n 1)
+          fi
+          echo "parts=${parts:-all}" >> "$GITHUB_OUTPUT"
+
   compile:
+    needs: plan
     name: Compile ${{ matrix.shard }}/5
     runs-on: macos-26
     timeout-minutes: 355
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5]
+        shard: ${{ fromJSON(needs.plan.outputs.parts == 'all' && '[1, 2, 3, 4, 5]' || needs.plan.outputs.parts) }}
     env:
       CCACHE_DIR: ${{ github.workspace }}/ccache-${{ matrix.shard }}
     steps:
@@ -63,8 +81,8 @@ jobs:
 
   package:
     name: Link and package
-    needs: compile
-    if: ${{ !cancelled() }}
+    needs: [plan, compile]
+    if: ${{ !cancelled() && needs.plan.outputs.parts == 'all' }}
     runs-on: macos-26
     timeout-minutes: 355
     env:

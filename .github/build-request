@@ -1,3 +1,5 @@
-Change this file on a branch to start a macOS build from it.
+Change this file on a branch to start a macOS build from it. A line such as
+"parts: [5]" at the end compiles only these parts, for a run that lacks them.
 
-8: all five parts, with the code of the first Linux release
+9: part 5 for the run of request 8
+parts: [5]
