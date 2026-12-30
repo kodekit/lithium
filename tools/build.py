@@ -13,6 +13,7 @@ import collections
 import hashlib
 import os
 import pathlib
+import re
 import platform
 import shutil
 import signal
@@ -64,7 +65,17 @@ def write_shard(ninja, out, shard):
     escaped = ' $\n  '.join(o.replace(' ', '$ ') for o in mine)
     (out / 'shard.ninja').write_text(
         f'include build.ninja\nbuild lithium_shard: phony $\n  {escaped}\n')
-    return ['-f', 'shard.ninja', 'lithium_shard']
+    command = ['-f', 'shard.ninja', 'lithium_shard']
+    # The tools that run during the build are compiled by every shard. Stop when
+    # that is most of the work: some tool then contains much of the browser.
+    plan = subprocess.run([ninja, '-C', out, '-n', '-v', *command], check=True,
+                          stdout=subprocess.PIPE, text=True).stdout
+    total = len(set(re.findall(r' -o (\S+\.o)\b', plan)))
+    print(f'This shard compiles {total} files, {len(mine)} of its own',
+          flush=True)
+    if total > 1.8 * len(mine):
+        sys.exit('Too much would be compiled by every shard')
+    return command
 
 
 def run(command, minutes):

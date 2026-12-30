@@ -13,3 +13,7 @@ use_mold = false
 use_vaapi = true
 enable_vr = false
 treat_warnings_as_errors = false
+
+# Precompiled scripts for built-in pages such as the settings. The tool that
+# makes them contains all of Blink, so every CI machine would compile it.
+enable_webui_generate_code_cache = false
