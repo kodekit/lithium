@@ -67,9 +67,18 @@ also has to be notarised by Apple, which the script does not do.
 
 ## Status
 
-As of 29 December 2026 the Linux development build (`linux-dev`) works. macOS
-builds are paused and none has completed; to go on, change
-`.github/build-request`.
+As of 30 December 2026 there is a tested release for Linux (`.deb`, Debian 13)
+and one for macOS on Intel (`.dmg`, tested on macOS 26.7.3).
+
+For the next macOS build, remove the line `parts: [5]` from
+`.github/build-request`, which asks for a single part only. To pack an existing
+build again, change `.github/repackage-request`.
+
+`tools/launch_test.sh` tests the disk image on an Intel Mac at GitHub: pages
+open, Lithium quits, and `containers.py` below. The icon service of macOS does
+not answer on those machines, and Chromium's Share menu waits for it without a
+limit, so the test runs without the sharing services when macOS hangs on them
+without any browser, too.
 
 `tools/tests/` drives a Linux build in a virtual display. Give it the build with
 `LITHIUM_OUT=<source>/out/L`.
@@ -81,4 +90,5 @@ builds are paused and none has completed; to go on, change
 | `container_delete.py` | deleting a container erases its data at the next start, once no tab uses it |
 | `workspace_groups.py` | deleting a workspace that holds a tab group does not close the browser |
 
-Not tried: anything on macOS, and workspaces together with split view.
+Not tried: workspaces together with split view. On macOS also not workspaces,
+tab groups, full screen, the Share menu and a graphics card.
