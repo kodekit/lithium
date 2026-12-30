@@ -73,7 +73,8 @@ def write_shard(ninja, out, shard):
     total = len(set(re.findall(r' -o (\S+\.o)\b', plan)))
     print(f'This shard compiles {total} files, {len(mine)} of its own',
           flush=True)
-    if total > 1.8 * len(mine):
+    # Usually 1.4 times its own files, and 1.7 on Apple silicon for Intel.
+    if total > 2.5 * len(mine):
         sys.exit('Too much would be compiled by every shard')
     return command
 
