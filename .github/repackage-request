@@ -1,4 +1,5 @@
 Change this file on a branch to pack the app of an earlier macOS build again,
 with the current tools/package_dmg.sh and without compiling anything.
 
+2: launch test with time limits
 run: 52741863107

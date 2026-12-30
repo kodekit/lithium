@@ -22,11 +22,11 @@ class H(http.server.BaseHTTPRequestHandler):
 srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),H); P=srv.server_port
 threading.Thread(target=srv.serve_forever,daemon=True).start()
 prof=drive.S+'/profiles/t_containers'; shutil.rmtree(prof,ignore_errors=True)
-ARGS=[BIN,f'--user-data-dir={prof}','--no-first-run','--no-default-browser-check','--no-sandbox','--password-store=basic','--disable-gpu','--window-size=1200,760','--window-position=20,20']
+ARGS=[BIN,f'--user-data-dir={prof}','--no-first-run','--no-default-browser-check','--no-sandbox','--password-store=basic','--use-mock-keychain','--disable-gpu','--window-size=1200,760','--window-position=20,20']
 def go(path,who,*extra):
     log=open(drive.S+'/lithium-run.log','ab'); SEEN.pop(who,None)
     p=subprocess.Popen([*ARGS,*extra,f'http://127.0.0.1:{P}/{path}?who={who}'],env=drive.ENV,stdout=log,stderr=log,start_new_session=True)
-    for _ in range(200):
+    for _ in range(400):
         if who in SEEN: return p
         time.sleep(.1)
     print('NO REPORT from',who); return p

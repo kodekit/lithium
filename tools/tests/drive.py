@@ -10,6 +10,7 @@ D=':77'; ENV={**os.environ,'DISPLAY':D,'NO_AT_BRIDGE':'1'}; ENV.pop('DBUS_SESSIO
 PORT=9444
 def sh(c): return subprocess.run(c,shell=True,env=ENV,capture_output=True,text=True).stdout.strip()
 def display():
+    if sys.platform=='darwin': return
     if subprocess.run('xdotool getmouselocation',shell=True,env=ENV,capture_output=True).returncode:
         subprocess.Popen(['Xvfb',D,'-screen','0','1400x900x24'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,start_new_session=True); time.sleep(1)
         subprocess.Popen(['openbox'],env=ENV,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,start_new_session=True); time.sleep(1)
@@ -25,7 +26,7 @@ def start(profile,*args):
 def get(path,method='GET'): return json.load(urllib.request.urlopen(urllib.request.Request(f'http://127.0.0.1:{PORT}{path}',method=method),timeout=5))
 def tabs(): return [t for t in get('/json/list') if t['type']=='page']
 def new(url): return get('/json/new?'+urllib.parse.quote(url,safe=''),'PUT')
-def shot(name): sh(f'import -window root {S}/shots/{name}.png')
+def shot(name): sh(f'screencapture -x {S}/shots/{name}.png' if sys.platform=='darwin' else f'import -window root {S}/shots/{name}.png')
 def click(x,y,b=1): sh(f'xdotool mousemove {x} {y} sleep 0.15 click {b}'); time.sleep(.8)
 def key(*k): sh('xdotool key --delay 60 '+' '.join(k)); time.sleep(.7)
 def typ(t): sh(f"xdotool type --delay 25 '{t}'"); time.sleep(.5)
