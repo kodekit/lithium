@@ -20,12 +20,8 @@ codesign --verify --deep --strict "$app"
 lipo -archs "$app/Contents/MacOS/Lithium"
 
 echo '<title>Lithium launch test</title><h1>It works</h1>' > "$work/page.html"
-"$app/Contents/MacOS/Lithium" --user-data-dir="$work/profile" --no-first-run \
-  --no-default-browser-check --use-mock-keychain \
-  --remote-debugging-port=$port --container=Work \
-  "file://$work/page.html" > "$output/lithium.log" 2>&1 &
-pid=$!
-trap 'kill $pid 2>/dev/null || true' EXIT
+pid=
+trap 'kill -9 $pid 2>/dev/null || true' EXIT
 
 # macOS has no timeout command.
 limit() { perl -e 'alarm shift; exec @ARGV' "$@"; }
@@ -34,39 +30,48 @@ fail() {
   step "FAILED: $*"
   # Where the browser hangs, if it does.
   limit 60 sample "$pid" 5 -file "$output/sample.txt" > /dev/null 2>&1 || true
-  limit 20 screencapture -x "$output/failed.png" || true
-  tail -50 "$output/lithium.log"
+  tail -50 "$output/$name.log"
   exit 1
 }
+answers() { curl -sf -m 30 "http://127.0.0.1:$port/json/list" > "$output/tabs.json"; }
 
-loaded=
-for _ in $(seq 60); do
-  kill -0 $pid || fail 'Lithium is gone'
-  if curl -sf -m 10 "http://127.0.0.1:$port/json/list" > "$output/tabs.json" &&
-     grep -q 'Lithium launch test' "$output/tabs.json"; then
-    loaded=1
-    break
-  fi
-  sleep 2
-done
-[ -n "$loaded" ] || fail 'the page did not load in time'
-step 'the page is loaded'
+# start <name for the log> <program> <argument>...
+start() {
+  name=$1
+  local program=$2 loaded=
+  shift 2
+  "$program" --user-data-dir="$work/$name" --no-first-run \
+    --no-default-browser-check --use-mock-keychain \
+    --remote-debugging-port=$port "$@" "file://$work/page.html" \
+    > "$output/$name.log" 2>&1 &
+  pid=$!
+  for _ in $(seq 60); do
+    kill -0 $pid || fail 'the browser is gone'
+    if answers && grep -q 'Lithium launch test' "$output/tabs.json"; then
+      loaded=1
+      break
+    fi
+    sleep 2
+  done
+  [ -n "$loaded" ] || fail 'the page did not load in time'
+  step "$name: the page is loaded"
+}
+open_page() {
+  curl -sf -m 30 -X PUT "http://127.0.0.1:$port/json/new?$1" > /dev/null
+}
+
+lithium="$app/Contents/MacOS/Lithium"
+start pages "$lithium" --container=Work
 curl -sf -m 10 "http://127.0.0.1:$port/json/version" | tee "$output/version.json"
-sleep 5
-step 'screenshot'
-limit 20 screencapture -x "$output/container.png" || echo 'No screenshot possible'
 for page in chrome://version chrome://settings chrome://newtab; do
   step "open $page"
-  curl -sf -m 30 -X PUT "http://127.0.0.1:$port/json/new?$page" > /dev/null ||
-    fail "$page did not open"
+  open_page "$page" || fail "$page did not open"
   sleep 4
-  limit 20 screencapture -x "$output/${page#chrome://}.png" ||
-    echo 'No screenshot possible'
 done
 # Still there, and not just for a moment?
+sleep 20
 kill -0 $pid || fail 'Lithium is gone'
-curl -sf -m 10 "http://127.0.0.1:$port/json/list" > "$output/tabs.json" ||
-  fail 'Lithium does not answer any more'
+answers || fail 'Lithium does not answer any more'
 step 'quit'
 kill $pid
 for _ in $(seq 20); do kill -0 $pid 2>/dev/null || break; sleep 1; done
@@ -74,5 +79,27 @@ kill -0 $pid 2>/dev/null && fail 'Lithium does not quit'
 step 'Lithium starts, loads pages and quits.'
 
 step 'containers'
-LITHIUM_TEST_DIR="$output" limit 400 python3 "$(dirname "$0")/tests/containers.py" \
-  "$app/Contents/MacOS/Lithium"
+LITHIUM_TEST_DIR="$output" limit 400 python3 \
+  "$(dirname "$0")/tests/containers.py" "$lithium"
+
+# Screenshots come last. On GitHub's Macs, macOS opens the menus of the program
+# after one, to learn what is in them, and the Share menu then waits for a
+# system service that does not answer. Chrome shows whether it is that again.
+start screenshot "$lithium" --container=Work
+for page in chrome://settings chrome://newtab; do open_page "$page" || true; done
+sleep 5
+limit 20 screencapture -x "$output/lithium.png" || echo 'No screenshot possible'
+sleep 5
+answers && step 'Lithium answers after a screenshot' ||
+  step 'Lithium hangs after a screenshot'
+kill -9 $pid
+sleep 2
+chrome='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+if [ -x "$chrome" ]; then
+  start chrome "$chrome"
+  sleep 5
+  limit 20 screencapture -x "$output/chrome.png" || echo 'No screenshot possible'
+  sleep 5
+  answers && step 'Chrome answers after a screenshot' ||
+    step 'Chrome hangs after a screenshot'
+fi

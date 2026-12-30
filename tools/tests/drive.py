@@ -26,7 +26,8 @@ def start(profile,*args):
 def get(path,method='GET'): return json.load(urllib.request.urlopen(urllib.request.Request(f'http://127.0.0.1:{PORT}{path}',method=method),timeout=5))
 def tabs(): return [t for t in get('/json/list') if t['type']=='page']
 def new(url): return get('/json/new?'+urllib.parse.quote(url,safe=''),'PUT')
-def shot(name): sh(f'screencapture -x {S}/shots/{name}.png' if sys.platform=='darwin' else f'import -window root {S}/shots/{name}.png')
+def shot(name):
+    if sys.platform!='darwin': sh(f'import -window root {S}/shots/{name}.png')  # see launch_test.sh
 def click(x,y,b=1): sh(f'xdotool mousemove {x} {y} sleep 0.15 click {b}'); time.sleep(.8)
 def key(*k): sh('xdotool key --delay 60 '+' '.join(k)); time.sleep(.7)
 def typ(t): sh(f"xdotool type --delay 25 '{t}'"); time.sleep(.5)
