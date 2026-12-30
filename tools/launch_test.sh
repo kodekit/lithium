@@ -45,7 +45,8 @@ start() {
     --remote-debugging-port=$port "$@" "file://$work/page.html" \
     > "$output/$name.log" 2>&1 &
   pid=$!
-  for _ in $(seq 60); do
+  local end=$((SECONDS + 150))
+  while [ $SECONDS -lt $end ]; do
     kill -0 $pid || fail 'the browser is gone'
     if answers && grep -q 'Lithium launch test' "$output/tabs.json"; then
       loaded=1
@@ -59,6 +60,27 @@ start() {
 open_page() {
   curl -sf -m 30 -X PUT "http://127.0.0.1:$port/json/new?$1" > /dev/null
 }
+
+# macOS opens the menus of a program by itself, to learn what is in them. The
+# Share menu of every Chromium then asks for the sharing services and their
+# icons. On a fresh Mac at GitHub the icon service may not answer, and the
+# browser hangs with it. So first ask the same without any browser.
+sharing() {
+  limit "$1" osascript -l JavaScript -e 'ObjC.import("AppKit");
+    const url = $.NSURL.URLWithString("https://google.com");
+    const all = $.NSSharingService.sharingServicesForItems($.NSArray.arrayWithObject(url));
+    for (let i = 0; i < all.count; i++) all.objectAtIndex(i).image;
+    "sharing services: " + all.count'
+}
+ready=
+for attempt in 1 2 3 4 5; do
+  step "ask macOS for the sharing services, attempt $attempt"
+  if sharing 60; then ready=1; break; fi
+  step 'macOS does not answer, without any browser'
+  sudo killall iconservicesagent iconservicesd 2>/dev/null || true
+  sleep 10
+done
+[ -n "$ready" ] || step 'going on anyway'
 
 lithium="$app/Contents/MacOS/Lithium"
 start pages "$lithium" --container=Work
@@ -82,9 +104,8 @@ step 'containers'
 LITHIUM_TEST_DIR="$output" limit 400 python3 \
   "$(dirname "$0")/tests/containers.py" "$lithium"
 
-# Screenshots come last. On GitHub's Macs, macOS opens the menus of the program
-# after one, to learn what is in them, and the Share menu then waits for a
-# system service that does not answer. Chrome shows whether it is that again.
+# Screenshots come last, because they make macOS look at the menus again.
+# Chrome shows whether a hang is Lithium's own.
 start screenshot "$lithium" --container=Work
 for page in chrome://settings chrome://newtab; do open_page "$page" || true; done
 sleep 5
