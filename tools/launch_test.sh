@@ -21,6 +21,7 @@ lipo -archs "$app/Contents/MacOS/Lithium"
 
 echo '<title>Lithium launch test</title><h1>It works</h1>' > "$work/page.html"
 pid=
+shim=
 trap 'kill -9 $pid 2>/dev/null || true' EXIT
 
 # macOS has no timeout command.
@@ -40,7 +41,8 @@ start() {
   name=$1
   local program=$2 loaded=
   shift 2
-  "$program" --user-data-dir="$work/$name" --no-first-run \
+  env ${shim:+DYLD_INSERT_LIBRARIES="$shim"} \
+    "$program" --user-data-dir="$work/$name" --no-first-run \
     --no-default-browser-check --use-mock-keychain \
     --remote-debugging-port=$port "$@" "file://$work/page.html" \
     > "$output/$name.log" 2>&1 &
@@ -72,15 +74,14 @@ sharing() {
     for (let i = 0; i < all.count; i++) all.objectAtIndex(i).image;
     "sharing services: " + all.count'
 }
-ready=
-for attempt in 1 2 3 4 5; do
-  step "ask macOS for the sharing services, attempt $attempt"
-  if sharing 60; then ready=1; break; fi
-  step 'macOS does not answer, without any browser'
-  sudo killall iconservicesagent iconservicesd 2>/dev/null || true
-  sleep 10
-done
-[ -n "$ready" ] || step 'going on anyway'
+step 'ask macOS for the sharing services'
+if ! sharing 60; then
+  step 'macOS does not answer, without any browser: testing without them'
+  clang -arch x86_64 -dynamiclib -framework AppKit -o "$work/no_sharing.dylib" \
+    "$(dirname "$0")/tests/no_sharing_services.m"
+  codesign --sign - "$work/no_sharing.dylib"
+  shim="$work/no_sharing.dylib"
+fi
 
 lithium="$app/Contents/MacOS/Lithium"
 start pages "$lithium" --container=Work
@@ -101,26 +102,22 @@ kill -0 $pid 2>/dev/null && fail 'Lithium does not quit'
 step 'Lithium starts, loads pages and quits.'
 
 step 'containers'
+cat > "$work/lithium" <<END
+#!/bin/bash
+${shim:+export DYLD_INSERT_LIBRARIES="$shim"}
+exec "$lithium" "\$@"
+END
+chmod +x "$work/lithium"
 LITHIUM_TEST_DIR="$output" limit 400 python3 \
-  "$(dirname "$0")/tests/containers.py" "$lithium"
+  "$(dirname "$0")/tests/containers.py" "$work/lithium"
 
-# Screenshots come last, because they make macOS look at the menus again.
-# Chrome shows whether a hang is Lithium's own.
+step 'screenshots'
 start screenshot "$lithium" --container=Work
-for page in chrome://settings chrome://newtab; do open_page "$page" || true; done
-sleep 5
-limit 20 screencapture -x "$output/lithium.png" || echo 'No screenshot possible'
-sleep 5
-answers && step 'Lithium answers after a screenshot' ||
-  step 'Lithium hangs after a screenshot'
-kill -9 $pid
-sleep 2
-chrome='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
-if [ -x "$chrome" ]; then
-  start chrome "$chrome"
+for page in settings newtab; do
+  open_page "chrome://$page" || fail "$page did not open"
   sleep 5
-  limit 20 screencapture -x "$output/chrome.png" || echo 'No screenshot possible'
-  sleep 5
-  answers && step 'Chrome answers after a screenshot' ||
-    step 'Chrome hangs after a screenshot'
-fi
+  limit 20 screencapture -x "$output/$page.png" || echo 'No screenshot possible'
+done
+sleep 5
+answers || fail 'Lithium hangs after a screenshot'
+step 'All tests passed.'
