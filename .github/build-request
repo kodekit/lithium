@@ -1,5 +1,4 @@
 Change this file on a branch to start a macOS build from it. A line such as
 "parts: [5]" at the end compiles only these parts, for a run that lacks them.
 
-9: part 5 for the run of request 8
-parts: [5]
+10: workspace bar, fixed defaults, no Google connections, fingerprint protection
