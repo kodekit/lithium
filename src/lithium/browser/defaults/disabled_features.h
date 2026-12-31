@@ -16,6 +16,10 @@ namespace lithium {
 std::vector<base::FeatureList::FeatureOverrideInfo> WithDisabledFeatures(
     std::vector<base::FeatureList::FeatureOverrideInfo> overrides);
 
+// Turns off the updates of components from Google's servers for this run, as
+// --disable-component-update does. Call this before anything uses them.
+void DisableComponentUpdates();
+
 }  // namespace lithium
 
 #endif  // LITHIUM_BROWSER_DEFAULTS_DISABLED_FEATURES_H_

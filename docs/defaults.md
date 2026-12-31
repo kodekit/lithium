@@ -1,7 +1,8 @@
 # What is switched off
 
-Lithium has no AI features, no Safe Browsing and no search suggestions, and
-leaves out services that talk to Google in the background.
+Lithium has no AI features, no Safe Browsing and no search suggestions, and the
+browser itself does not connect to Google. Websites cannot easily recognize the
+device by its fingerprint.
 
 ## How
 
@@ -10,7 +11,9 @@ leaves out services that talk to Google in the background.
 | Settings with a fixed value | `src/lithium/browser/defaults/fixed_prefs.cc` |
 | Chromium features that are off | `src/lithium/browser/defaults/disabled_features.cc` |
 | Two calls to the files above, and hidden controls in the settings and the toolbar | `patches/defaults/fixed-settings.patch` |
-| Google's messaging service, recognising Google's sites | `patches/defaults/google-services.patch` |
+| Google's messaging service, recognising Google's sites, Translate, the default search engine | `patches/defaults/google-services.patch` |
+| The block on connections to Google | `src/lithium/network/google_blocker.cc`, called in the same patch |
+| Fingerprint protection | `src/brave/third_party/blink/renderer/core/farbling`, `src/lithium/browser/defaults/fingerprint_protection.cc`, `patches/defaults/fingerprinting.patch` |
 
 A fixed setting takes the place of what the user or an extension chose, in the
 same way as a command line switch. Only policies of an organization come first.
@@ -31,18 +34,57 @@ nearly every new version.
 - **Sign-in to the browser** and sync are off. They need keys from Google that
   Lithium does not have.
 - **Google URL Tracker** and **Hotwording** no longer exist in Chromium.
-- **Translate** is off at first because it asks Google for its languages. It can
-  be turned on in the settings.
+- **Translate** is gone.
+- **Spelling check**: on Linux there is none, because the dictionaries come from
+  Google. macOS checks the spelling by itself.
+- **Components** are not downloaded or updated. Without Widevine, Netflix and
+  other services with copy protection do not play. Lists of revoked
+  certificates only change with a new version of Lithium.
+- **Extensions** can be installed from the Chrome Web Store, but don't update by
+  themselves. Install a newer version by removing and adding the extension.
+- **Forms** are filled in from what the page says about its fields. No
+  description of the form is sent to Google.
+- **"Sign in with Google" prompts** that websites show by themselves are
+  blocked, and so is the browser's version of them (FedCM). The button of the
+  same name on login pages still works when it is clicked.
+- **Search** uses DuckDuckGo. Another engine can be chosen in the settings. The
+  new tab page is always the local one, not that of the search engine.
 
-## What still connects to Google
+## The block on connections to Google
 
-- Updates of components and extensions. The components include Widevine, which
-  Netflix and others need, and lists of revoked certificates.
-- Dictionaries for the spelling check, once per language.
-- The Chrome Web Store, and Google as the search engine, when used.
+The network service refuses every request to Google's domains that comes from the
+browser and not from a page, an extension or a download started on a page. It
+catches what a switch missed and what a new version of Chromium adds. The only
+exception is the icon of an extension that the user is about to install.
+
+What websites load from Google themselves, such as fonts, videos, reCAPTCHA or
+analytics, still loads. Blocking that is the work of an ad blocker, and many
+sites would break. Google's own sites work when the user opens them.
+
+## Fingerprint protection
+
+It follows Brave's "farbling" at its standard level. Each website gets slightly
+wrong answers, which differ between sites, containers, profiles and runs of the
+browser, and stay the same in between:
+
+| What a page can read | Answer |
+| --- | --- |
+| Canvas images | a few color values are off by one |
+| Web Audio | the volume is off by less than 0.1 % |
+| Number of processors, memory | a value from 4 up to the true one |
+| Model of the graphics card (WebGL) | the same for everyone |
+
+Not covered: the list of fonts, the size of the screen, WebGPU, and pixels read
+directly with WebGL, which some sites need to be exact.
+
+If a site has trouble with it, turn off "Fingerprint protection" in
+`chrome://flags`.
 
 ## Checks after an update
 
 1. Start with a new profile and `--log-net-log=<file>`, wait five minutes, and
-   look for connections that are not in the list above.
+   look for connections to Google. There should be none. Blocked requests don't
+   show up.
 2. Look for new AI features: address bar, new tab page, menus, settings.
+3. Run `tools/tests/fingerprint.py`.
+4. Install an extension from the Chrome Web Store.

@@ -1,13 +1,14 @@
 """Runs a Linux build of Lithium in a virtual display and drives it like a person.
 
-LITHIUM_OUT is the output directory of the build. Needs Xvfb, openbox, xdotool
-and ImageMagick.
+LITHIUM_OUT is the output directory of the build. LITHIUM_DISPLAY is the virtual
+display, so that tests can run side by side. Needs Xvfb, openbox, xdotool and
+ImageMagick.
 """
 import json,os,subprocess,sys,tempfile,time,urllib.request,urllib.parse
 S=os.environ.get('LITHIUM_TEST_DIR') or tempfile.mkdtemp(prefix='lithium-test-')
 OUT=os.environ.get('LITHIUM_OUT','out/L')
-D=':77'; ENV={**os.environ,'DISPLAY':D,'NO_AT_BRIDGE':'1'}; ENV.pop('DBUS_SESSION_BUS_ADDRESS',None)
-PORT=9444
+D=os.environ.get('LITHIUM_DISPLAY',':77'); ENV={**os.environ,'DISPLAY':D,'NO_AT_BRIDGE':'1'}; ENV.pop('DBUS_SESSION_BUS_ADDRESS',None)
+PORT=9367+int(D[1:])
 def sh(c): return subprocess.run(c,shell=True,env=ENV,capture_output=True,text=True).stdout.strip()
 def display():
     if sys.platform=='darwin': return

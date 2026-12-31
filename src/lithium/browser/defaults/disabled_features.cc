@@ -6,14 +6,18 @@
 
 #include <functional>
 
+#include "base/command_line.h"
 #include "chrome/browser/ui/webui/new_tab_page/composebox/variations/composebox_fieldtrial.h"
 #include "chrome/common/chrome_features.h"
+#include "chrome/common/chrome_switches.h"
+#include "components/autofill/core/common/autofill_debug_features.h"
 #include "components/lens/lens_features.h"
 #include "components/network_time/network_time_tracker.h"
 #include "components/omnibox/browser/aim_eligibility_service_features.h"
 #include "components/optimization_guide/core/optimization_guide_features.h"
 #include "components/search/ntp_features.h"
 #include "components/skills/features.h"
+#include "content/public/common/content_features.h"
 
 namespace lithium {
 
@@ -39,6 +43,12 @@ std::vector<base::FeatureList::FeatureOverrideInfo> WithDisabledFeatures(
       optimization_guide::features::kOptimizationHints,
       optimization_guide::features::kOptimizationTargetPrediction,
 
+      // Descriptions of the forms on web pages, sent to Google's servers.
+      autofill::features::debug::kAutofillServerCommunication,
+
+      // The browser's own prompt for signing in to websites with Google.
+      features::kFedCm,
+
       // The time from Google's servers.
       network_time::kNetworkTimeServiceQuerying,
   };
@@ -47,6 +57,11 @@ std::vector<base::FeatureList::FeatureOverrideInfo> WithDisabledFeatures(
                            base::FeatureList::OVERRIDE_DISABLE_FEATURE);
   }
   return overrides;
+}
+
+void DisableComponentUpdates() {
+  base::CommandLine::ForCurrentProcess()->AppendSwitch(
+      switches::kDisableComponentUpdate);
 }
 
 }  // namespace lithium

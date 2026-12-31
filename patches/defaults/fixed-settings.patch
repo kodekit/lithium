@@ -4,6 +4,17 @@ Calls the lists in src/lithium/browser/defaults, and hides what no longer has a
 use: the AI page and a few rows in the settings, the media button, and the icon
 to install a website. Translate starts switched off.
 
+--- a/chrome/app/settings_strings.grdp
++++ b/chrome/app/settings_strings.grdp
+@@ -3541,7 +3541,7 @@
+ 
+     <!-- Sync / People Page -->
+     <message name="IDS_SETTINGS_PEOPLE" desc="Name of the settings page which manages the user's relationship to Google.">
+-      You and Google
++      Profile
+     </message>
+     <message name="IDS_SETTINGS_CHANGE_PICTURE_PROFILE_PHOTO" desc="The text on the Google profile photo of the user.">
+       Google Profile photo
 --- a/chrome/browser/extensions/api/settings_private/generated_pref.cc
 +++ b/chrome/browser/extensions/api/settings_private/generated_pref.cc
 @@ -52,6 +52,11 @@
@@ -52,7 +63,16 @@ to install a website. Translate starts switched off.
  #include "services/network/public/cpp/network_switches.h"
  #include "services/network/public/cpp/shared_url_loader_factory.h"
  #include "ui/base/resource/resource_bundle.h"
-@@ -258,8 +259,8 @@
+@@ -237,6 +238,8 @@
+ }
+ 
+ void ChromeFeatureListCreator::SetUpFieldTrials() {
++  lithium::DisableComponentUpdates();
++
+   browser_field_trials_ =
+       std::make_unique<ChromeBrowserFieldTrials>(local_state_.get());
+ 
+@@ -258,8 +261,8 @@
        metrics_services_manager_->GetVariationsService();
    variations_service->SetUpFieldTrials(
        variation_ids,
@@ -91,6 +111,78 @@ to install a website. Translate starts switched off.
  }
  
  ChromeCommandLinePrefStore::~ChromeCommandLinePrefStore() = default;
+--- a/chrome/browser/renderer_context_menu/render_view_context_menu.cc
++++ b/chrome/browser/renderer_context_menu/render_view_context_menu.cc
+@@ -2970,6 +2970,10 @@
+ }
+ 
+ void RenderViewContextMenu::AppendTranslateItem() {
++  if (!CanTranslate(/*menu_logging=*/false)) {
++    return;
++  }
++
+   if (features::IsMenuSimplificationEnabled() && IsPasswordField()) {
+     return;
+   }
+@@ -3352,6 +3356,12 @@
+   menu_model_.AddItemWithStringId(IDC_CONTENT_CONTEXT_LANGUAGE_SETTINGS,
+                                   IDS_CONTENT_CONTEXT_LANGUAGE_SETTINGS);
+ #else
++  if (!GetPrefs(browser_context_)
++           ->IsUserModifiablePreference(
++               spellcheck::prefs::kSpellCheckEnable)) {
++    return;
++  }
++
+   if (!spelling_options_submenu_observer_) {
+     const int kLanguageRadioGroup = 1;
+     spelling_options_submenu_observer_ =
+--- a/chrome/browser/resources/settings/languages_page/languages_page.html.ts
++++ b/chrome/browser/resources/settings/languages_page/languages_page.html.ts
+@@ -32,7 +32,7 @@
+             <div title="${item.language.nativeDisplayName}" role="none">
+               ${this.formatIndex_(index)}. ${item.language.displayName}
+             </div>
+-            <div class="target-info secondary">
++            <div hidden class="target-info secondary">
+               $i18n{translateTargetLabel}
+             </div>
+ <if expr="is_win">
+--- a/chrome/browser/resources/settings/languages_page/languages_page_index.html.ts
++++ b/chrome/browser/resources/settings/languages_page/languages_page_index.html.ts
+@@ -14,10 +14,16 @@
+       route-path="${this.routes_.LANGUAGES.path}">
+   </settings-languages-page>
+ 
++<if expr="is_macosx">
+   <settings-spell-check-page slot="view" id="spellCheck">
+   </settings-spell-check-page>
++</if>
++<if expr="not is_macosx">
++  <settings-spell-check-page slot="view" id="spellCheck" hidden>
++  </settings-spell-check-page>
++</if>
+ 
+-  <settings-translate-page slot="view" id="translate"></settings-translate-page>
++  <settings-translate-page slot="view" id="translate" hidden></settings-translate-page>
+ 
+ <if expr="not is_macosx">
+   <settings-edit-dictionary-page slot="view" id="editDictionary"
+--- a/chrome/browser/resources/settings/people_page/people_page.html.ts
++++ b/chrome/browser/resources/settings/people_page/people_page.html.ts
+@@ -90,10 +90,9 @@
+         ?hidden="${this.shouldHideSyncSetupLinkRow_()}">
+     </cr-link-row>
+ 
+-    <cr-link-row id="google-services" label="$i18n{googleServicesPageTitle}"
++    <cr-link-row id="google-services" hidden label="$i18n{googleServicesPageTitle}"
+         @click="${this.onGoogleServicesClick_}"
+-        role-description="$i18n{subpageArrowRoleDescription}"
+-        ?hidden="${!this.shouldHideSyncSetupLinkRow_()}">
++        role-description="$i18n{subpageArrowRoleDescription}">
+     </cr-link-row>
+ 
+ <if expr="not is_chromeos">
 --- a/chrome/browser/resources/settings/privacy_page/personalization_options.html.ts
 +++ b/chrome/browser/resources/settings/privacy_page/personalization_options.html.ts
 @@ -46,7 +46,7 @@
@@ -160,17 +252,32 @@ to install a website. Translate starts switched off.
          .data="${this.safeBrowsingCardData_}"
          @click="${this.onSafeBrowsingClick_}" tabindex="0"
          @keydown="${this.onSafeBrowsingKeydown_}" role="link"
---- a/chrome/browser/ui/browser_ui_prefs.cc
-+++ b/chrome/browser/ui/browser_ui_prefs.cc
-@@ -145,7 +145,7 @@
-   registry->RegisterBooleanPref(prefs::kWebAppCreateInAppsMenu, true);
-   registry->RegisterBooleanPref(prefs::kWebAppCreateInQuickLaunchBar, true);
-   registry->RegisterBooleanPref(
--      translate::prefs::kOfferTranslateEnabled, true,
-+      translate::prefs::kOfferTranslateEnabled, false,
-       user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
-   registry->RegisterDictionaryPref(prefs::kBrowserWindowPlacement);
-   registry->RegisterDictionaryPref(prefs::kBrowserWindowPlacementPopup);
+--- a/chrome/browser/search/search.cc
++++ b/chrome/browser/search/search.cc
+@@ -197,7 +197,9 @@
+     const GURL local_url(default_is_google
+                              ? chrome::ChromeUINewTabPageURLAsGURL()
+                              : GURL(chrome::kChromeUINewTabPageThirdPartyURL));
+-    if (default_is_google) {
++    // Never open the search engine's page, which comes from the internet.
++    constexpr bool kUseSearchEnginePage = false;
++    if (default_is_google || !kUseSearchEnginePage) {
+       return NewTabURLDetails(local_url, NEW_TAB_URL_VALID);
+     }
+ #endif
+--- a/chrome/browser/spellchecker/spellcheck_service.cc
++++ b/chrome/browser/spellchecker/spellcheck_service.cc
+@@ -578,6 +578,10 @@
+   for (const auto& dictionary_value : forced_dictionaries) {
+     dictionaries.insert(dictionary_value.GetString());
+   }
++  if (!prefs->GetBoolean(spellcheck::prefs::kSpellCheckEnable)) {
++    // Loading a dictionary also downloads it from Google.
++    dictionaries.clear();
++  }
+ 
+   for (const std::string& dictionary : dictionaries) {
+     // The spellcheck language passed to platform APIs may differ from the
 --- a/chrome/browser/ui/safety_hub/safe_browsing_result.cc
 +++ b/chrome/browser/ui/safety_hub/safe_browsing_result.cc
 @@ -60,7 +60,8 @@
@@ -183,6 +290,29 @@ to install a website. Translate starts switched off.
      return SafeBrowsingState::kDisabledByAdmin;
    }
    if (safe_browsing::IsSafeBrowsingExtensionControlled(*pref_service)) {
+--- a/chrome/browser/ui/toolbar/app_menu_model.cc
++++ b/chrome/browser/ui/toolbar/app_menu_model.cc
+@@ -2450,9 +2450,6 @@
+     }
+   }
+ 
+-  AddItemWithStringIdAndVectorIcon(this, IDC_SHOW_TRANSLATE, IDS_SHOW_TRANSLATE,
+-                                   vector_icons::kGTranslateIcon);
+-
+   CreateFindAndEditSubMenu();
+ 
+   sub_menus_.push_back(
+--- a/chrome/browser/ui/views/app_menu/action_app_menu_manager.cc
++++ b/chrome/browser/ui/views/app_menu/action_app_menu_manager.cc
+@@ -1004,8 +1004,6 @@
+           }
+         }
+ 
+-        section.AddAction(kActionShowTranslate);
+-
+         section.AddSubmenu(kActionFindAndEditSubmenu, [](AppMenuBuilder& sub) {
+           sub.AddAction(kActionFind)
+               .AddDivider()
 --- a/chrome/browser/ui/views/toolbar/toolbar_view.cc
 +++ b/chrome/browser/ui/views/toolbar/toolbar_view.cc
 @@ -424,14 +424,8 @@
@@ -242,3 +372,14 @@ to install a website. Translate starts switched off.
    html_source->AddBoolean("showAiPageAiFeatureSection",
                            show_ai_features_section);
  
+--- a/chrome/browser/ui/webui/side_panel/customize_chrome/customize_toolbar/customize_toolbar_handler.cc
++++ b/chrome/browser/ui/webui/side_panel/customize_chrome/customize_toolbar/customize_toolbar_handler.cc
+@@ -403,8 +403,6 @@
+              side_panel::customize_chrome::mojom::CategoryId::kTools);
+   add_action(kActionSidePanelShowSearchCompanion,
+              side_panel::customize_chrome::mojom::CategoryId::kTools);
+-  add_action(kActionShowTranslate,
+-             side_panel::customize_chrome::mojom::CategoryId::kTools);
+   add_action(kActionQrCodeGenerator,
+              side_panel::customize_chrome::mojom::CategoryId::kTools);
+   add_action(kActionRouteMedia,

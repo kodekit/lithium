@@ -1,0 +1,277 @@
+--- a/chrome/browser/about_flags.cc
++++ b/chrome/browser/about_flags.cc
+@@ -237,6 +237,7 @@
+ #include "extensions/buildflags/buildflags.h"
+ #include "gpu/config/gpu_finch_features.h"
+ #include "gpu/config/gpu_switches.h"
++#include "lithium/browser/defaults/fingerprint_protection.h"
+ #include "media/audio/audio_features.h"
+ #include "media/base/media_switches.h"
+ #include "media/capture/capture_switches.h"
+@@ -5365,6 +5366,10 @@
+ // //tools/flags/generate_unexpire_flags.py.
+ #include "build/chromeos_buildflags.h"
+ #include "chrome/browser/unexpire_flags_gen.inc"
++    {"fingerprint-protection", "Fingerprint protection",
++     "Gives each website slightly different answers to the questions that are "
++     "used to recognize this device.",
++     kOsAll, FEATURE_VALUE_TYPE(lithium::kFingerprintProtection)},
+     {switches::kEnableBenchmarking, flag_descriptions::kEnableBenchmarkingName,
+      flag_descriptions::kEnableBenchmarkingDescription, kOsAll,
+      MULTI_VALUE_TYPE(kEnableBenchmarkingChoices)},
+--- a/chrome/browser/chrome_content_browser_client.cc
++++ b/chrome/browser/chrome_content_browser_client.cc
+@@ -417,6 +417,7 @@
+ #include "google_apis/google_api_keys.h"
+ #include "gpu/config/gpu_switches.h"
+ #include "ipc/ipc_channel_proxy.h"
++#include "lithium/browser/defaults/fingerprint_protection.h"
+ #include "media/base/media_switches.h"
+ #include "media/media_buildflags.h"
+ #include "media/mojo/buildflags.h"
+@@ -3182,6 +3183,8 @@
+     content::RenderProcessHost* process =
+         content::RenderProcessHost::FromID(child_process_id);
+     if (process) {
++      lithium::AppendFingerprintSeed(*command_line, *process);
++
+       for (auto& part : extra_parts_) {
+         part->AppendExtraRendererCommandLineSwitches(command_line, *process);
+       }
+--- a/third_party/blink/renderer/core/BUILD.gn
++++ b/third_party/blink/renderer/core/BUILD.gn
+@@ -276,6 +276,10 @@
+   sources +=
+       rebase_path(blink_core_sources_animation_frame, "", "animation_frame")
+   sources += rebase_path(blink_core_sources_annotation, "", "annotation")
++  sources += [
++    "//brave/third_party/blink/renderer/core/farbling/farbling.cc",
++    "//brave/third_party/blink/renderer/core/farbling/farbling.h",
++  ]
+   sources += rebase_path(blink_core_sources_canvas_interventions,
+                          "",
+                          "canvas_interventions")
+@@ -405,6 +409,7 @@
+   }
+ 
+   deps = [
++    "//lithium/common:switches",
+     ":font_resource",
+     ":generate_eventhandler_names",
+     ":ift_custom_font_data",
+--- a/third_party/blink/renderer/core/execution_context/navigator_base.cc
++++ b/third_party/blink/renderer/core/execution_context/navigator_base.cc
+@@ -5,6 +5,7 @@
+ #include "third_party/blink/renderer/core/execution_context/navigator_base.h"
+ 
+ #include "base/feature_list.h"
++#include "brave/third_party/blink/renderer/core/farbling/farbling.h"
+ #include "build/build_config.h"
+ #include "third_party/blink/public/common/features.h"
+ #include "third_party/blink/renderer/core/execution_context/execution_context.h"
+@@ -86,13 +87,20 @@
+ 
+ unsigned int NavigatorBase::hardwareConcurrency() const {
+   unsigned int hardware_concurrency =
+-      NavigatorConcurrentHardware::hardwareConcurrency();
++      brave::FarbleProcessorCount(
++          GetExecutionContext(),
++          NavigatorConcurrentHardware::hardwareConcurrency());
+ 
+   probe::ApplyHardwareConcurrencyOverride(
+       probe::ToCoreProbeSink(GetExecutionContext()), hardware_concurrency);
+   return hardware_concurrency;
+ }
+ 
++float NavigatorBase::deviceMemory() const {
++  return brave::FarbleDeviceMemory(GetExecutionContext(),
++                                   NavigatorDeviceMemory::deviceMemory());
++}
++
+ ExecutionContext* NavigatorBase::GetUAExecutionContext() const {
+   return GetExecutionContext();
+ }
+--- a/third_party/blink/renderer/core/execution_context/navigator_base.h
++++ b/third_party/blink/renderer/core/execution_context/navigator_base.h
+@@ -56,6 +56,9 @@
+ 
+   unsigned int hardwareConcurrency() const override;
+ 
++  // NavigatorDeviceMemory, with fingerprint protection
++  float deviceMemory() const;
++
+  protected:
+   ExecutionContext* GetUAExecutionContext() const override;
+   UserAgentMetadata GetUserAgentMetadata() const override;
+--- a/third_party/blink/renderer/core/html/canvas/canvas_async_blob_creator.cc
++++ b/third_party/blink/renderer/core/html/canvas/canvas_async_blob_creator.cc
+@@ -8,6 +8,7 @@
+ #include "base/metrics/histogram_functions.h"
+ #include "base/metrics/histogram_macros.h"
+ #include "base/types/optional_util.h"
++#include "brave/third_party/blink/renderer/core/farbling/farbling.h"
+ #include "build/build_config.h"
+ #include "third_party/blink/public/platform/platform.h"
+ #include "third_party/blink/public/platform/task_type.h"
+@@ -210,6 +211,17 @@
+       skia_image_->readPixels(info, pixel, info.minRowBytes(), 0, 0);
+     }
+ 
++    // Encode a copy with fingerprint protection. The canvas keeps its pixels.
++    if (brave::IsFarblingEnabled(context)) {
++      SkBitmap bitmap;
++      if (bitmap.tryAllocPixels(skia_image_->imageInfo()) &&
++          skia_image_->readPixels(bitmap.pixmap(), 0, 0)) {
++        brave::FarblePixels(context, bitmap.pixmap());
++        bitmap.setImmutable();
++        skia_image_ = bitmap.asImage();
++      }
++    }
++
+     if (skia_image_->peekPixels(&src_data_)) {
+       static_bitmap_image_loaded_ = true;
+ 
+--- a/third_party/blink/renderer/core/html/canvas/html_canvas_element.cc
++++ b/third_party/blink/renderer/core/html/canvas/html_canvas_element.cc
+@@ -44,6 +44,7 @@
+ #include "base/numerics/safe_conversions.h"
+ #include "base/trace_event/trace_event.h"
+ #include "base/trace_event/typed_macros.h"
++#include "brave/third_party/blink/renderer/core/farbling/farbling.h"
+ #include "build/build_config.h"
+ #include "cc/layers/texture_layer.h"
+ #include "cc/trees/layer_tree_host.h"
+@@ -1487,6 +1488,22 @@
+     if (!data_buffer)
+       return String("data:,");
+ 
++    // Encode a copy with fingerprint protection. The canvas keeps its pixels.
++    SkBitmap farbled_bitmap;
++    ExecutionContext* const execution_context = GetExecutionContext();
++    if (brave::IsFarblingEnabled(execution_context)) {
++      if (!farbled_bitmap.tryAllocPixels(data_buffer->pixmap().info()) ||
++          !data_buffer->pixmap().readPixels(farbled_bitmap.pixmap())) {
++        return String("data:,");
++      }
++      brave::FarblePixels(execution_context, farbled_bitmap.pixmap());
++      data_buffer = ImageDataBuffer::Create(farbled_bitmap.pixmap(),
++                                            data_buffer->hdr_metadata());
++      if (!data_buffer) {
++        return String("data:,");
++      }
++    }
++
+     String data_url = data_buffer->ToDataURL(encoding_mime_type, quality);
+     base::TimeDelta elapsed_time = base::TimeTicks::Now() - start_time;
+     float sqrt_pixels =
+--- a/third_party/blink/renderer/modules/canvas/canvas2d/base_rendering_context_2d.cc
++++ b/third_party/blink/renderer/modules/canvas/canvas2d/base_rendering_context_2d.cc
+@@ -35,6 +35,7 @@
+ #include "base/trace_event/memory_allocator_dump.h"
+ #include "base/trace_event/memory_dump_manager.h"
+ #include "base/trace_event/process_memory_dump.h"
++#include "brave/third_party/blink/renderer/core/farbling/farbling.h"
+ #include "build/build_config.h"
+ #include "cc/paint/paint_canvas.h"
+ #include "cc/paint/paint_flags.h"
+@@ -1517,6 +1518,7 @@
+           snapshot->PaintImageForCurrentFrame().GetSkImageInfo().bounds();
+       DCHECK(!bounds.intersect(SkIRect::MakeXYWH(sx, sy, sw, sh)));
+     }
++    brave::FarblePixels(GetTopExecutionContext(), image_data_pixmap);
+   }
+ 
+   return image_data;
+--- a/third_party/blink/renderer/modules/webaudio/analyser_node.cc
++++ b/third_party/blink/renderer/modules/webaudio/analyser_node.cc
+@@ -25,6 +25,7 @@
+ 
+ #include "third_party/blink/renderer/modules/webaudio/analyser_node.h"
+ 
++#include "brave/third_party/blink/renderer/core/farbling/farbling.h"
+ #include "third_party/blink/renderer/bindings/modules/v8/v8_analyser_options.h"
+ #include "third_party/blink/renderer/modules/webaudio/analyser_handler.h"
+ #include "third_party/blink/renderer/modules/webaudio/audio_graph_tracer.h"
+@@ -126,6 +127,7 @@
+ void AnalyserNode::getFloatFrequencyData(NotShared<DOMFloat32Array> array) {
+   GetAnalyserHandler().GetFloatFrequencyData(array.Get(),
+                                              context()->currentTime());
++  brave::FarbleAudio(GetExecutionContext(), array->AsSpan());
+ }
+ 
+ void AnalyserNode::getByteFrequencyData(NotShared<DOMUint8Array> array) {
+@@ -135,6 +137,7 @@
+ 
+ void AnalyserNode::getFloatTimeDomainData(NotShared<DOMFloat32Array> array) {
+   GetAnalyserHandler().GetFloatTimeDomainData(array.Get());
++  brave::FarbleAudio(GetExecutionContext(), array->AsSpan());
+ }
+ 
+ void AnalyserNode::getByteTimeDomainData(NotShared<DOMUint8Array> array) {
+--- a/third_party/blink/renderer/modules/webaudio/offline_audio_context.cc
++++ b/third_party/blink/renderer/modules/webaudio/offline_audio_context.cc
+@@ -30,6 +30,7 @@
+ #include "base/metrics/histogram_functions.h"
+ #include "base/metrics/histogram_macros.h"
+ #include "base/numerics/safe_conversions.h"
++#include "brave/third_party/blink/renderer/core/farbling/farbling.h"
+ #include "media/base/audio_glitch_info.h"
+ #include "third_party/blink/public/platform/platform.h"
+ #include "third_party/blink/renderer/bindings/core/v8/script_promise_resolver.h"
+@@ -577,6 +578,13 @@
+   Member<AudioBuffer> rendered_buffer = pending_render_targets_.front();
+ 
+   CHECK(rendered_buffer);
++  for (unsigned i = 0; i < rendered_buffer->numberOfChannels(); ++i) {
++    if (NotShared<DOMFloat32Array> channel =
++            rendered_buffer->getChannelData(i)) {
++      brave::FarbleAudio(GetExecutionContext(), channel->AsSpan());
++    }
++  }
++
+   // Keep the target queued across `Resolve()` so synchronous thenable getters
+   // can enqueue more chunks without starting a duplicate render.
+   resolver->Resolve(rendered_buffer.Get());
+--- a/third_party/blink/renderer/modules/webgl/webgl_rendering_context_base.cc
++++ b/third_party/blink/renderer/modules/webgl/webgl_rendering_context_base.cc
+@@ -44,6 +44,7 @@
+ #include "base/task/single_thread_task_runner.h"
+ #include "base/trace_event/memory_dump_manager.h"
+ #include "base/trace_event/trace_event.h"
++#include "brave/third_party/blink/renderer/core/farbling/farbling.h"
+ #include "build/build_config.h"
+ #include "components/viz/common/gpu/raster_context_provider.h"
+ #include "components/viz/common/resources/shared_image_format_utils.h"
+@@ -4355,6 +4356,10 @@
+       return ScriptValue::CreateNull(script_state->GetIsolate());
+     case WebGLDebugRendererInfo::kUnmaskedRendererWebgl:
+       if (ExtensionEnabled(kWebGLDebugRendererInfoName)) {
++        if (brave::IsFarblingEnabled(
++                ExecutionContext::From(script_state))) {
++          return WebGLAny(script_state, String("WebKit WebGL"));
++        }
+         return WebGLAny(script_state,
+                         String(ContextGL()->GetString(GL_RENDERER)));
+       }
+@@ -4364,6 +4369,10 @@
+       return ScriptValue::CreateNull(script_state->GetIsolate());
+     case WebGLDebugRendererInfo::kUnmaskedVendorWebgl:
+       if (ExtensionEnabled(kWebGLDebugRendererInfoName)) {
++        if (brave::IsFarblingEnabled(
++                ExecutionContext::From(script_state))) {
++          return WebGLAny(script_state, String("WebKit"));
++        }
+         return WebGLAny(script_state,
+                         String(ContextGL()->GetString(GL_VENDOR)));
+       }
+--- a/third_party/blink/renderer/platform/graphics/image_data_buffer.h
++++ b/third_party/blink/renderer/platform/graphics/image_data_buffer.h
+@@ -61,6 +61,8 @@
+                    Vector<unsigned char>* encoded_image) const;
+ 
+   base::span<const uint8_t> PixelData() const;
++  const SkPixmap& pixmap() const { return pixmap_; }
++  const gfx::HDRMetadata& hdr_metadata() const { return hdr_metadata_; }
+ 
+  private:
+   ImageDataBuffer(const SkPixmap&, const gfx::HDRMetadata&);

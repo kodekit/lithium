@@ -6,6 +6,8 @@ source_set("defaults") {
   sources = [
     "disabled_features.cc",
     "disabled_features.h",
+    "fingerprint_protection.cc",
+    "fingerprint_protection.h",
     "fixed_prefs.cc",
     "fixed_prefs.h",
   ]
@@ -17,11 +19,14 @@ source_set("defaults") {
     "//chrome/browser/ui/webui/new_tab_page/composebox/variations",
     "//chrome/common:chrome_features",
     "//chrome/common:constants",
+    "//components/autofill/core/common:features",
+    "//components/component_updater",
     "//components/contextual_search:prefs",
     "//components/domain_reliability:prefs",
     "//components/embedder_support",
     "//components/lens:enterprise_policy",
     "//components/lens:features",
+    "//components/live_caption:constants",
     "//components/network_time",
     "//components/omnibox/browser:aim_eligibility_service_features",
     "//components/omnibox/browser:pref_names",
@@ -35,6 +40,11 @@ source_set("defaults") {
     "//components/signin/public/base:signin_switches",
     "//components/skills:features",
     "//components/spellcheck/browser",
+    "//components/translate/core/browser:translate_pref_names",
     "//components/unified_consent",
+    "//content/public/browser",
+    "//content/public/common",
+    "//crypto",
+    "//lithium/common:switches",
   ]
 }

@@ -5,12 +5,15 @@
 #include "lithium/browser/defaults/fixed_prefs.h"
 
 #include "base/values.h"
+#include "build/build_config.h"
 #include "chrome/browser/indigo/indigo_prefs.h"
 #include "chrome/common/pref_names.h"
+#include "components/component_updater/pref_names.h"
 #include "components/contextual_search/pref_names.h"
 #include "components/domain_reliability/domain_reliability_prefs.h"
 #include "components/embedder_support/pref_names.h"
 #include "components/lens/lens_overlay_permission_utils.h"
+#include "components/live_caption/pref_names.h"
 #include "components/omnibox/browser/omnibox_pref_names.h"
 #include "components/optimization_guide/core/feature_registry/feature_registration.h"
 #include "components/optimization_guide/core/model_execution/on_device_prefs.h"
@@ -21,6 +24,7 @@
 #include "components/safe_browsing/core/common/safe_browsing_prefs.h"
 #include "components/signin/public/base/signin_pref_names.h"
 #include "components/spellcheck/browser/pref_names.h"
+#include "components/translate/core/browser/translate_pref_names.h"
 #include "components/unified_consent/pref_names.h"
 
 namespace lithium {
@@ -40,12 +44,21 @@ constexpr const char* kOff[] = {
     // Services of Google.
     embedder_support::kAlternateErrorPagesEnabled,
     policy::policy_prefs::kFeedbackSurveysEnabled,
+    prefs::kComponentUpdatesEnabled,
     prefs::kDNSInterceptionChecksEnabled,
+    prefs::kLiveCaptionEnabled,
+    prefs::kLiveTranslateEnabled,
     prefs::kNtpModulesVisible,
     prefs::kPromotionsEnabled,
     prefs::kSigninAllowed,
     prefs::kSigninAllowedOnNextStartup,
+#if !BUILDFLAG(IS_MAC)
+    // macOS checks the spelling by itself. The others need Google's
+    // dictionaries.
+    spellcheck::prefs::kSpellCheckEnable,
+#endif
     spellcheck::prefs::kSpellCheckUseSpellingService,
+    translate::prefs::kOfferTranslateEnabled,
     unified_consent::prefs::kUrlKeyedAnonymizedDataCollectionEnabled,
 
     // AI.

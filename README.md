@@ -8,7 +8,8 @@ layout. Everything else is Chromium.
 | Containers: separate cookies and sign-ins per tab | done | [docs/containers.md](docs/containers.md) |
 | Compact tabs and address bar | done | [docs/compact-ui.md](docs/compact-ui.md) |
 | Workspaces: named sets of tabs | done | [docs/workspaces.md](docs/workspaces.md) |
-| No AI, Safe Browsing, search suggestions or background calls to Google | done | [docs/defaults.md](docs/defaults.md) |
+| No AI, Safe Browsing, search suggestions or connections of the browser to Google | done | [docs/defaults.md](docs/defaults.md) |
+| Fingerprint protection | done | [docs/defaults.md](docs/defaults.md#fingerprint-protection) |
 | Tab stacking | planned for version 2 | [docs/tab-stacking.md](docs/tab-stacking.md) |
 
 The Chromium version is in [CHROMIUM_VERSION](CHROMIUM_VERSION).

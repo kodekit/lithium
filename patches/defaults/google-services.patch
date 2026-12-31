@@ -74,6 +74,40 @@ https://github.com/ungoogled-software/ungoogled-chromium (BSD 3-Clause)
    if (IsGoogleDomainUrl(url, ALLOW_SUBDOMAIN, ALLOW_NON_STANDARD_PORTS)) {
      return true;
    }
+--- a/components/search_engines/template_url_prepopulate_data.cc
++++ b/components/search_engines/template_url_prepopulate_data.cc
+@@ -354,9 +354,13 @@
+     PrefService& prefs,
+     const std::vector<raw_ptr<const PrepopulatedEngine>>&
+         regional_prepopulated_engines) {
+-  return FindPrepopulatedEngineInternal(prefs, regional_prepopulated_engines,
+-                                        google.id,
+-                                        /*use_first_as_fallback=*/true);
++  if (auto engine = FindPrepopulatedEngineInternal(
++          prefs, regional_prepopulated_engines, duckduckgo.id,
++          /*use_first_as_fallback=*/false)) {
++    return engine;
++  }
++  // The list for this country doesn't have it.
++  return PrepopulatedEngineToTemplateURLData(&duckduckgo);
+ }
+ 
+ }  // namespace TemplateURLPrepopulateData
+--- a/components/translate/core/browser/translate_manager.cc
++++ b/components/translate/core/browser/translate_manager.cc
+@@ -200,6 +200,12 @@
+ 
+ bool TranslateManager::CanManuallyTranslateInternal(bool menu_logging,
+                                                     bool is_partial_translate) {
++  // Lithium does not use Google Translate.
++  constexpr bool kEnableTranslate = false;
++  if (!kEnableTranslate) {
++    return false;
++  }
++
+   bool can_translate = true;
+ 
+   if (net::NetworkChangeNotifier::IsOffline()) {
 --- a/google_apis/gaia/gaia_auth_fetcher.cc
 +++ b/google_apis/gaia/gaia_auth_fetcher.cc
 @@ -250,6 +250,13 @@
@@ -90,3 +124,37 @@ https://github.com/ungoogled-software/ungoogled-chromium (BSD 3-Clause)
    auto resource_request = std::make_unique<network::ResourceRequest>();
    resource_request->url = gaia_gurl;
    original_url_ = gaia_gurl;
+--- a/services/network/BUILD.gn
++++ b/services/network/BUILD.gn
+@@ -365,6 +365,7 @@
+   }
+ 
+   deps = [
++    "//lithium/network:google_blocker",
+     "//base",
+     "//base:build_time",
+     "//build:chromecast_buildflags",
+--- a/services/network/cors/cors_url_loader_factory.cc
++++ b/services/network/cors/cors_url_loader_factory.cc
+@@ -18,6 +18,7 @@
+ #include "base/timer/elapsed_timer.h"
+ #include "base/trace_event/typed_macros.h"
+ #include "base/types/optional_util.h"
++#include "lithium/network/google_blocker.h"
+ #include "mojo/public/cpp/bindings/message.h"
+ #include "mojo/public/cpp/bindings/remote.h"
+ #include "net/base/features.h"
+@@ -399,6 +400,13 @@
+     return;
+   }
+ 
++  if (lithium::ShouldBlockGoogleRequest(resource_request, traffic_annotation,
++                                        process_id_.is_browser())) {
++    mojo::Remote<mojom::URLLoaderClient>(std::move(client))
++        ->OnComplete(URLLoaderCompletionStatus(net::ERR_BLOCKED_BY_CLIENT));
++    return;
++  }
++
+   if (base::FeatureList::IsEnabled(
+           net::features::kUpdateIsMainFrameOriginRecentlyAccessed) &&
+       is_main_frame_origin_recently_accessed_) {
