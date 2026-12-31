@@ -69,6 +69,8 @@ also has to be notarised by Apple, which the script does not do.
 
 As of 30 December 2026 there is a tested release for Linux (`.deb`, Debian 13)
 and one for macOS on Intel (`.dmg`, tested on macOS 26.7.3).
+The workspace bar and `docs/defaults.md` came after that and are tested on Linux
+only. The 28 pixel address bar of macOS has not been built yet.
 
 For the next macOS build, remove the line `parts: [5]` from
 `.github/build-request`, which asks for a single part only. To pack an existing
