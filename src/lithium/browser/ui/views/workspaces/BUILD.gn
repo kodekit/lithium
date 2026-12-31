@@ -4,6 +4,8 @@
 
 source_set("workspaces") {
   sources = [
+    "workspace_bar.cc",
+    "workspace_bar.h",
     "workspace_button.cc",
     "workspace_button.h",
   ]
@@ -11,6 +13,8 @@ source_set("workspaces") {
   public_deps = [
     "//base",
     "//chrome/browser/ui/views/tabs:tab_strip_button",
+    "//components/prefs",
+    "//ui/base/interaction",
     "//ui/base/metadata",
     "//ui/views",
   ]
@@ -19,11 +23,18 @@ source_set("workspaces") {
     ":dialogs",
     "//chrome/app:generated_resources",
     "//chrome/app/vector_icons",
+    "//chrome/browser/profiles:profile",
+    "//chrome/browser/ui:browser_element_identifiers",
+    "//chrome/browser/ui:layout_constants",
     "//chrome/browser/ui/browser_window",
+    "//chrome/browser/ui/color:color_headers",
     "//lithium/browser/ui/workspaces",
+    "//lithium/browser/ui/workspaces:prefs",
     "//ui/accessibility:ax_base",
     "//ui/base",
     "//ui/base/mojom:ui_base_types",
+    "//ui/color",
+    "//ui/events",
     "//ui/gfx",
     "//ui/gfx/geometry",
   ]

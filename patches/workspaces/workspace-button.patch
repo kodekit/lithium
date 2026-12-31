@@ -22,77 +22,76 @@
  #include "chrome/grit/generated_resources.h"
  #include "components/tab_groups/tab_group_id.h"
  #include "components/vector_icons/vector_icons.h"
-+#include "lithium/browser/ui/views/workspaces/workspace_button.h"
++#include "lithium/browser/ui/views/workspaces/workspace_bar.h"
  #include "ui/base/clipboard/clipboard_constants.h"
  #include "ui/base/dragdrop/drag_drop_types.h"
  #include "ui/base/dragdrop/os_exchange_data.h"
-@@ -191,6 +192,14 @@
+@@ -191,6 +192,13 @@
      // does not set visibility of the combo button to false. This can happen
      // when it reports a preferred size of 0. See b/567198990.
      combo_button_->SetProperty(views::kViewIgnoredByLayoutKey, true);
 +
-+    if (auto workspace_button =
-+            lithium::WorkspaceButton::MaybeCreate(browser)) {
-+      workspace_button_ = AddChildView(std::move(workspace_button));
-+      workspace_button_->SetProperty(views::kCrossAxisAlignmentKey,
-+                                     views::LayoutAlignment::kCenter);
-+      workspace_button_->SetProperty(views::kViewIgnoredByLayoutKey, true);
++    if (auto workspace_bar = lithium::WorkspaceBar::MaybeCreate(browser)) {
++      workspace_bar_ = AddChildView(std::move(workspace_bar));
++      workspace_bar_->SetProperty(views::kCrossAxisAlignmentKey,
++                                  views::LayoutAlignment::kCenter);
++      workspace_bar_->SetProperty(views::kViewIgnoredByLayoutKey, true);
 +    }
    }
  
  
-@@ -273,6 +282,9 @@
+@@ -273,6 +281,9 @@
    if (combo_button_) {
      RemoveChildViewT(std::exchange(combo_button_, nullptr));
    }
-+  if (workspace_button_) {
-+    RemoveChildViewT(std::exchange(workspace_button_, nullptr));
++  if (workspace_bar_) {
++    RemoveChildViewT(std::exchange(workspace_bar_, nullptr));
 +  }
    if (new_tab_button_) {
      RemoveChildViewT(std::exchange(new_tab_button_, nullptr));
    }
-@@ -287,6 +299,9 @@
+@@ -287,6 +298,9 @@
    if (combo_button_ && IsHitInView(combo_button_, point)) {
      return false;
    }
-+  if (workspace_button_ && IsHitInView(workspace_button_, point)) {
++  if (workspace_bar_ && IsHitInView(workspace_bar_, point)) {
 +    return false;
 +  }
  
    // Perform a hit test against the |tab_strip_| to ensure that the
    // rect is within the visible portion of the |tab_strip_| before calling the
-@@ -329,6 +344,9 @@
+@@ -329,6 +343,9 @@
    if (combo_button_) {
      children.emplace_back(combo_button_.get());
    }
-+  if (workspace_button_) {
-+    children.emplace_back(workspace_button_.get());
++  if (workspace_bar_) {
++    children.emplace_back(workspace_bar_.get());
 +  }
  
    if (tab_strip_action_container_) {
      children.emplace_back(tab_strip_action_container_.get());
-@@ -352,8 +370,15 @@
+@@ -352,8 +369,15 @@
    UpdateTabStripMargin();
    LayoutSuperclass<views::AccessiblePaneView>(this);
  
-+  int workspace_button_width = 0;
-+  if (workspace_button_) {
-+    AdjustViewBoundsRect(workspace_button_, 0);
-+    workspace_button_width =
-+        workspace_button_->width() +
++  int workspace_bar_width = 0;
++  if (workspace_bar_) {
++    AdjustViewBoundsRect(workspace_bar_, 0);
++    workspace_bar_width =
++        workspace_bar_->width() +
 +        GetLayoutConstant(LayoutConstant::kTabStripPadding);
 +  }
    if (combo_button_) {
 -    AdjustViewBoundsRect(combo_button_, 0);
-+    AdjustViewBoundsRect(combo_button_, workspace_button_width);
++    AdjustViewBoundsRect(combo_button_, workspace_bar_width);
    }
  
    views::View* button_to_paint_to_layer = new_tab_button_;
-@@ -420,6 +445,11 @@
+@@ -420,6 +444,11 @@
  
  void HorizontalTabStripRegionViewOld::ChildPreferredSizeChanged(
      views::View* child) {
-+  if (child == workspace_button_ && tab_strip_set_) {
++  if (child == workspace_bar_ && tab_strip_set_) {
 +    // Its width is part of the margin of the tab strip. Changing that only
 +    // during the layout would be too late.
 +    UpdateTabStripMargin();
@@ -100,90 +99,89 @@
    PreferredSizeChanged();
  }
  
-@@ -572,6 +602,9 @@
+@@ -572,6 +601,9 @@
  }
  
  bool HorizontalTabStripRegionViewOld::HasLeadingButtons() const {
-+  if (workspace_button_) {
++  if (workspace_bar_) {
 +    return true;
 +  }
    if (combo_button_ && combo_button_->GetVisible() &&
        ((combo_button_->start_button() &&
          combo_button_->start_button()->GetVisible()) ||
-@@ -611,6 +644,9 @@
+@@ -611,6 +643,9 @@
    if (combo_button_) {
      UpdateBorderInsetsIfNeeded(combo_button_, border_insets);
    }
-+  if (workspace_button_) {
-+    UpdateBorderInsetsIfNeeded(workspace_button_, border_insets);
++  if (workspace_bar_) {
++    workspace_bar_->SetButtonInsets(border_insets);
 +  }
    if (new_tab_button_) {
      UpdateBorderInsetsIfNeeded(new_tab_button_, border_insets);
    }
-@@ -660,6 +696,13 @@
+@@ -660,6 +695,13 @@
          combo_button_->GetPreferredSize().width() +
          GetLayoutConstant(LayoutConstant::kTabStripPadding);
    }
-+  if (workspace_button_) {
-+    workspace_button_->SetPaintToLayer();
-+    workspace_button_->layer()->SetFillsBoundsOpaquely(false);
++  if (workspace_bar_) {
++    workspace_bar_->SetPaintToLayer();
++    workspace_bar_->layer()->SetFillsBoundsOpaquely(false);
 +    current_leading_width +=
-+        workspace_button_->GetPreferredSize().width() +
++        workspace_bar_->GetPreferredSize().width() +
 +        GetLayoutConstant(LayoutConstant::kTabStripPadding);
 +  }
  
    if (current_leading_width > 0) {
      tab_strip_left_margin = current_leading_width +
-@@ -745,6 +788,14 @@
+@@ -745,6 +787,13 @@
      // when it reports a preferred size of 0. See b/567198990.
      combo_button_->SetProperty(views::kViewIgnoredByLayoutKey, true);
  
-+    if (auto workspace_button =
-+            lithium::WorkspaceButton::MaybeCreate(browser)) {
-+      workspace_button_ = AddChildView(std::move(workspace_button));
-+      workspace_button_->SetProperty(views::kCrossAxisAlignmentKey,
-+                                     views::LayoutAlignment::kCenter);
-+      workspace_button_->SetProperty(views::kViewIgnoredByLayoutKey, true);
++    if (auto workspace_bar = lithium::WorkspaceBar::MaybeCreate(browser)) {
++      workspace_bar_ = AddChildView(std::move(workspace_bar));
++      workspace_bar_->SetProperty(views::kCrossAxisAlignmentKey,
++                                  views::LayoutAlignment::kCenter);
++      workspace_bar_->SetProperty(views::kViewIgnoredByLayoutKey, true);
 +    }
 +
      if (glic::GlicEnabling::IsProfileEligible(browser_view->GetProfile())) {
        tab_strip_action_container =
            std::make_unique<TabStripActionContainer>(browser);
-@@ -792,6 +843,9 @@
+@@ -792,6 +841,9 @@
    if (combo_button_) {
      RemoveChildViewT(std::exchange(combo_button_, nullptr));
    }
-+  if (workspace_button_) {
-+    RemoveChildViewT(std::exchange(workspace_button_, nullptr));
++  if (workspace_bar_) {
++    RemoveChildViewT(std::exchange(workspace_bar_, nullptr));
 +  }
    if (new_tab_button_) {
      RemoveChildViewT(std::exchange(new_tab_button_, nullptr));
    }
-@@ -805,6 +859,9 @@
+@@ -805,6 +857,9 @@
    if (combo_button_ && IsHitInView(combo_button_, point)) {
      return false;
    }
-+  if (workspace_button_ && IsHitInView(workspace_button_, point)) {
++  if (workspace_bar_ && IsHitInView(workspace_bar_, point)) {
 +    return false;
 +  }
    if (tab_strip_action_container_ &&
        tab_strip_action_container_->GetVisible() &&
        IsHitInView(tab_strip_action_container_, point)) {
-@@ -835,6 +892,9 @@
+@@ -835,6 +890,9 @@
    if (combo_button_) {
      children.emplace_back(combo_button_.get());
    }
-+  if (workspace_button_) {
-+    children.emplace_back(workspace_button_.get());
++  if (workspace_bar_) {
++    children.emplace_back(workspace_bar_.get());
 +  }
    if (reserved_grab_handle_space_) {
      children.emplace_back(reserved_grab_handle_space_.get());
    }
-@@ -846,10 +906,18 @@
+@@ -846,10 +904,18 @@
  
  void HorizontalTabStripRegionViewNew::ChildPreferredSizeChanged(
      views::View* child) {
-+  if (child == workspace_button_) {
++  if (child == workspace_bar_) {
 +    // Its width is part of the margin of the tab strip. Changing that only
 +    // during the layout would be too late.
 +    UpdateTabStripMargin();
@@ -192,57 +190,57 @@
  }
  
  bool HorizontalTabStripRegionViewNew::HasLeadingButtons() const {
-+  if (workspace_button_) {
++  if (workspace_bar_) {
 +    return true;
 +  }
    if (combo_button_ && combo_button_->GetVisible() &&
        ((combo_button_->start_button() &&
          combo_button_->start_button()->GetVisible()) ||
-@@ -864,8 +932,15 @@
+@@ -864,8 +930,15 @@
    UpdateTabStripMargin();
    LayoutSuperclass<BaseTabStripRegionView>(this);
  
-+  int workspace_button_width = 0;
-+  if (workspace_button_) {
-+    AdjustViewBoundsRect(workspace_button_, 0);
-+    workspace_button_width =
-+        workspace_button_->width() +
++  int workspace_bar_width = 0;
++  if (workspace_bar_) {
++    AdjustViewBoundsRect(workspace_bar_, 0);
++    workspace_bar_width =
++        workspace_bar_->width() +
 +        GetLayoutConstant(LayoutConstant::kTabStripPadding);
 +  }
    if (combo_button_) {
 -    AdjustViewBoundsRect(combo_button_, 0);
-+    AdjustViewBoundsRect(combo_button_, workspace_button_width);
++    AdjustViewBoundsRect(combo_button_, workspace_bar_width);
    }
  
    if (new_tab_button_ && tab_strip_view()) {
-@@ -1027,7 +1102,7 @@
+@@ -1027,7 +1100,7 @@
        views::kFlexBehaviorKey,
        views::FlexSpecification(views::MinimumFlexSizeRule::kScaleToZero,
                                 views::MaximumFlexSizeRule::kPreferred));
 -  const size_t index = combo_button_ ? 1 : 0;
-+  const size_t index = (combo_button_ ? 1 : 0) + (workspace_button_ ? 1 : 0);
++  const size_t index = (combo_button_ ? 1 : 0) + (workspace_bar_ ? 1 : 0);
    AddChildViewAt(std::move(view), index);
    UpdateTabStripMargin();
  }
-@@ -1049,6 +1124,9 @@
+@@ -1049,6 +1122,9 @@
    if (combo_button_) {
      UpdateBorderInsetsIfNeeded(combo_button_, border_insets);
    }
-+  if (workspace_button_) {
-+    UpdateBorderInsetsIfNeeded(workspace_button_, border_insets);
++  if (workspace_bar_) {
++    workspace_bar_->SetButtonInsets(border_insets);
 +  }
  }
  
  void HorizontalTabStripRegionViewNew::UpdateTabStripMargin() {
-@@ -1085,6 +1163,13 @@
+@@ -1085,6 +1161,13 @@
          combo_button_->GetPreferredSize().width() +
          GetLayoutConstant(LayoutConstant::kTabStripPadding);
    }
-+  if (workspace_button_) {
-+    workspace_button_->SetPaintToLayer();
-+    workspace_button_->layer()->SetFillsBoundsOpaquely(false);
++  if (workspace_bar_) {
++    workspace_bar_->SetPaintToLayer();
++    workspace_bar_->layer()->SetFillsBoundsOpaquely(false);
 +    current_leading_width +=
-+        workspace_button_->GetPreferredSize().width() +
++        workspace_bar_->GetPreferredSize().width() +
 +        GetLayoutConstant(LayoutConstant::kTabStripPadding);
 +  }
  
@@ -255,7 +253,7 @@
  class TabStripScrollContainer;
  
 +namespace lithium {
-+class WorkspaceButton;
++class WorkspaceBar;
 +}  // namespace lithium
 +
  // Container for the tabstrip and the other views sharing space with it -
@@ -265,7 +263,7 @@
    raw_ptr<TabStrip> tab_strip_ = nullptr;
    raw_ptr<TabStripScrollContainer> tab_strip_scroll_container_ = nullptr;
    raw_ptr<TabStripComboButton> combo_button_ = nullptr;
-+  raw_ptr<lithium::WorkspaceButton> workspace_button_ = nullptr;
++  raw_ptr<lithium::WorkspaceBar> workspace_bar_ = nullptr;
    raw_ptr<views::Button> new_tab_button_ = nullptr;
  
    std::unique_ptr<views::ActionViewController> action_view_controller_;
@@ -273,7 +271,7 @@
    raw_ptr<TabStripActionContainer> tab_strip_action_container_ = nullptr;
    raw_ptr<views::View> reserved_grab_handle_space_ = nullptr;
    raw_ptr<TabStripComboButton> combo_button_ = nullptr;
-+  raw_ptr<lithium::WorkspaceButton> workspace_button_ = nullptr;
++  raw_ptr<lithium::WorkspaceBar> workspace_bar_ = nullptr;
    raw_ptr<views::Button> new_tab_button_ = nullptr;
  
    std::unique_ptr<views::ActionViewController> action_view_controller_;
@@ -339,3 +337,34 @@
    raw_ptr<VerticalTabStripBottomContainer> bottom_button_container_ = nullptr;
    raw_ptr<views::View> gemini_button_ = nullptr;
    raw_ptr<views::ResizeArea> resize_area_ = nullptr;
+--- a/chrome/browser/ui/views/toolbar/BUILD.gn
++++ b/chrome/browser/ui/views/toolbar/BUILD.gn
+@@ -228,6 +228,7 @@
+   }
+ 
+   deps = [
++    "//lithium/browser/ui/views/workspaces",
+     ":toolbar",
+     "//base:i18n",
+     "//build:branding_buildflags",
+--- a/chrome/browser/ui/views/toolbar/toolbar_view.cc
++++ b/chrome/browser/ui/views/toolbar/toolbar_view.cc
+@@ -136,6 +136,7 @@
+ #include "components/strings/grit/components_strings.h"
+ #include "content/public/browser/render_view_host.h"
+ #include "content/public/browser/web_contents.h"
++#include "lithium/browser/ui/views/workspaces/workspace_bar.h"
+ #include "third_party/skia/include/core/SkPath.h"
+ #include "third_party/skia/include/core/SkPathBuilder.h"
+ #include "ui/accessibility/ax_node_data.h"
+@@ -1518,6 +1519,10 @@
+   // Call super implementation to ensure layout manager and child layouts
+   // happen.
+   LayoutSuperclass<AccessiblePaneView>(this);
++
++  if (display_mode_ == DisplayMode::kNormal) {
++    lithium::AlignAddressBarWithTabs(location_bar_view_);
++  }
+ }
+ 
+ void ToolbarView::OnThemeChanged() {

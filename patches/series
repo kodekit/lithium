@@ -13,3 +13,5 @@ workspaces/vertical-tab-strip.patch
 workspaces/tab-menu.patch
 containers/profile-services.patch
 containers/saved-tabs.patch
+defaults/fixed-settings.patch
+defaults/google-services.patch

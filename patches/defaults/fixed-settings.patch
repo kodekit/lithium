@@ -1,0 +1,244 @@
+Defaults: switch off AI, Safe Browsing, suggestions and other services
+
+Calls the lists in src/lithium/browser/defaults, and hides what no longer has a
+use: the AI page and a few rows in the settings, the media button, and the icon
+to install a website. Translate starts switched off.
+
+--- a/chrome/browser/extensions/api/settings_private/generated_pref.cc
++++ b/chrome/browser/extensions/api/settings_private/generated_pref.cc
+@@ -52,6 +52,11 @@
+     return;
+   }
+ 
++  if (!pref->IsUserModifiable()) {
++    // Fixed by Lithium. Nobody else controls it.
++    return;
++  }
++
+   NOTREACHED();
+ }
+ 
+--- a/chrome/browser/extensions/api/settings_private/prefs_util.cc
++++ b/chrome/browser/extensions/api/settings_private/prefs_util.cc
+@@ -1593,6 +1593,11 @@
+     return pref_object;
+   }
+ 
++  if (pref && !pref->IsUserModifiable()) {
++    pref_object->enforcement = settings_api::Enforcement::kEnforced;
++    return pref_object;
++  }
++
+   // TODO(dbeam): surface !IsUserModifiable or IsPrefSupervisorControlled?
+ 
+   return pref_object;
+--- a/chrome/browser/metrics/BUILD.gn
++++ b/chrome/browser/metrics/BUILD.gn
+@@ -273,6 +273,7 @@
+   public_deps = [ ":metrics" ]
+ 
+   deps = [
++    "//lithium/browser/defaults",
+     "//build/config/compiler:compiler_buildflags",
+     "//chrome/browser:browser_process_platform_part",
+     "//chrome/browser:buildflags",
+--- a/chrome/browser/metrics/chrome_feature_list_creator.cc
++++ b/chrome/browser/metrics/chrome_feature_list_creator.cc
+@@ -39,6 +39,7 @@
+ #include "components/webui/flags/pref_service_flags_storage.h"
+ #include "content/public/common/content_switch_dependent_feature_overrides.h"
+ #include "content/public/common/content_switches.h"
++#include "lithium/browser/defaults/disabled_features.h"
+ #include "services/network/public/cpp/network_switches.h"
+ #include "services/network/public/cpp/shared_url_loader_factory.h"
+ #include "ui/base/resource/resource_bundle.h"
+@@ -258,8 +259,8 @@
+       metrics_services_manager_->GetVariationsService();
+   variations_service->SetUpFieldTrials(
+       variation_ids,
+-      content::GetSwitchDependentFeatureOverrides(
+-          *base::CommandLine::ForCurrentProcess()),
++      lithium::WithDisabledFeatures(content::GetSwitchDependentFeatureOverrides(
++          *base::CommandLine::ForCurrentProcess())),
+       std::move(feature_list), browser_field_trials_.get());
+   metrics_services_manager_client_->OnFieldTrialsInitialized();
+ 
+--- a/chrome/browser/prefs/BUILD.gn
++++ b/chrome/browser/prefs/BUILD.gn
+@@ -57,6 +57,7 @@
+   ]
+ 
+   deps = [
++    "//lithium/browser/defaults",
+     "//lithium/browser/ui/containers:saved_tab_containers",
+     ":prefs",
+     ":util",
+--- a/chrome/browser/prefs/chrome_command_line_pref_store.cc
++++ b/chrome/browser/prefs/chrome_command_line_pref_store.cc
+@@ -29,6 +29,7 @@
+ #include "components/sync/base/pref_names.h"
+ #include "content/public/common/content_switches.h"
+ #include "extensions/buildflags/buildflags.h"
++#include "lithium/browser/defaults/fixed_prefs.h"
+ #include "net/base/port_util.h"
+ #include "services/network/public/cpp/network_switches.h"
+ #include "ui/base/ui_base_switches.h"
+@@ -115,6 +116,7 @@
+   ApplySSLSwitches();
+   ApplyBackgroundModeSwitches();
+   ApplyExplicitlyAllowedPortSwitch();
++  lithium::ApplyFixedPrefs(*this);
+ }
+ 
+ ChromeCommandLinePrefStore::~ChromeCommandLinePrefStore() = default;
+--- a/chrome/browser/resources/settings/privacy_page/personalization_options.html.ts
++++ b/chrome/browser/resources/settings/privacy_page/personalization_options.html.ts
+@@ -46,7 +46,7 @@
+   </select>
+ </div>
+ <settings-toggle-button id="signinAllowedToggle" class="hr"
+-    ?hidden="${!this.signinAvailable_}"
++    hidden
+     ?disabled="${this.syncFirstSetupInProgress_}"
+     pref-key="signin.allowed_on_next_startup" label="$i18n{signinAllowedTitle}"
+     sub-label="$i18n{signinAllowedDescription}"
+@@ -95,7 +95,7 @@
+ ` : ''}
+ </if><!-- not chromeos -->
+ </if><!-- _google_chrome -->
+-<settings-toggle-button id="urlCollectionToggle" class="hr"
++<settings-toggle-button id="urlCollectionToggle" class="hr" hidden
+     pref-key="url_keyed_anonymized_data_collection.enabled"
+     label="$i18n{urlKeyedAnonymizedDataCollection}"
+     sub-label="$i18n{urlKeyedAnonymizedDataCollectionDesc}">
+@@ -121,7 +121,7 @@
+ </if><!-- chromeos -->
+ </if><!-- _google_chrome -->
+ ${this.showSearchSuggestToggle_() ? html`
+-  <settings-toggle-button id="searchSuggestToggle" class="hr"
++  <settings-toggle-button id="searchSuggestToggle" class="hr" hidden
+       pref-key="search.suggest_enabled" label="$i18n{searchSuggestPref}"
+       sub-label="$i18n{searchSuggestPrefDesc}">
+   </settings-toggle-button>
+--- a/chrome/browser/resources/settings/privacy_page/security/security_page.html.ts
++++ b/chrome/browser/resources/settings/privacy_page/security/security_page.html.ts
+@@ -13,7 +13,7 @@
+ <settings-subpage page-title="$i18n{securityPageTitle}"
+     learn-more-url="$i18n{safeBrowsingHelpCenterURL}"
+     route-path="${this.routePath}">
+-  <div id="safeBrowsingSection">
++  <div id="safeBrowsingSection" hidden>
+     <h2 class="cr-title-text">$i18n{safeBrowsingSectionLabel}</h2>
+     <settings-radio-group id="safeBrowsingRadioGroup" no-set-pref
+         pref-key="generated.safe_browsing"
+@@ -166,7 +166,7 @@
+   <div class="cr-row first">
+     <h2 class="cr-title-text">$i18n{advancedPageTitle}</h2>
+   </div>
+-  <settings-toggle-button id="passwordsLeakToggle"
++  <settings-toggle-button id="passwordsLeakToggle" hidden
+       label="$i18n{passwordsLeakDetectionLabel}"
+       pref-key="generated.password_leak_detection"
+       sub-label="${this.getPasswordsLeakToggleSubLabel_()}">
+@@ -216,7 +216,7 @@
+       @click="${this.onManageCertificatesClick_}" external>
+   </cr-link-row>
+ 
+-  <cr-link-row id="advancedProtectionProgramLink" class="hr"
++  <cr-link-row id="advancedProtectionProgramLink" class="hr" hidden
+       label="$i18n{advancedProtectionProgramTitle}"
+       sub-label="$i18n{advancedProtectionProgramDesc}"
+       @click="${this.onAdvancedProtectionProgramLinkClick_}" external>
+--- a/chrome/browser/resources/settings/safety_hub/safety_hub_page.html.ts
++++ b/chrome/browser/resources/settings/safety_hub/safety_hub_page.html.ts
+@@ -28,7 +28,7 @@
+         role="${this.computeVersionCardRole_()}"
+         aria-description="${this.computeVersionCardAriaDescription_()}">
+     </settings-safety-hub-card>
+-    <settings-safety-hub-card id="safeBrowsing" class="card box"
++    <settings-safety-hub-card id="safeBrowsing" class="card box" hidden
+         .data="${this.safeBrowsingCardData_}"
+         @click="${this.onSafeBrowsingClick_}" tabindex="0"
+         @keydown="${this.onSafeBrowsingKeydown_}" role="link"
+--- a/chrome/browser/ui/browser_ui_prefs.cc
++++ b/chrome/browser/ui/browser_ui_prefs.cc
+@@ -145,7 +145,7 @@
+   registry->RegisterBooleanPref(prefs::kWebAppCreateInAppsMenu, true);
+   registry->RegisterBooleanPref(prefs::kWebAppCreateInQuickLaunchBar, true);
+   registry->RegisterBooleanPref(
+-      translate::prefs::kOfferTranslateEnabled, true,
++      translate::prefs::kOfferTranslateEnabled, false,
+       user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
+   registry->RegisterDictionaryPref(prefs::kBrowserWindowPlacement);
+   registry->RegisterDictionaryPref(prefs::kBrowserWindowPlacementPopup);
+--- a/chrome/browser/ui/safety_hub/safe_browsing_result.cc
++++ b/chrome/browser/ui/safety_hub/safe_browsing_result.cc
+@@ -60,7 +60,8 @@
+   if (safe_browsing::IsSafeBrowsingEnabled(*pref_service)) {
+     return SafeBrowsingState::kEnabledStandard;
+   }
+-  if (safe_browsing::IsSafeBrowsingPolicyManaged(*pref_service)) {
++  if (safe_browsing::IsSafeBrowsingPolicyManaged(*pref_service) ||
++      !pref_service->IsUserModifiablePreference(prefs::kSafeBrowsingEnabled)) {
+     return SafeBrowsingState::kDisabledByAdmin;
+   }
+   if (safe_browsing::IsSafeBrowsingExtensionControlled(*pref_service)) {
+--- a/chrome/browser/ui/views/toolbar/toolbar_view.cc
++++ b/chrome/browser/ui/views/toolbar/toolbar_view.cc
+@@ -424,14 +424,8 @@
+     toolbar_divider = std::make_unique<ToolbarDivider>();
+   }
+ 
++  // Lithium has no button for media controls.
+   std::unique_ptr<MediaToolbarButtonView> media_button;
+-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
+-  if (!features::IsWebUIMediaButtonEnabled()) {
+-    media_button = std::make_unique<MediaToolbarButtonView>(
+-        browser_view_, std::make_unique<MediaToolbarButtonContextualMenu>(
+-                           browser_->GetProfile()));
+-  }
+-#endif
+ 
+   // Always add children in order from left to right, for accessibility.
+   if (!features::IsWebUIBackForwardButtonEnabled()) {
+--- a/chrome/browser/ui/web_applications/pwa_install_page_action.cc
++++ b/chrome/browser/ui/web_applications/pwa_install_page_action.cc
+@@ -174,11 +174,8 @@
+     return;
+   }
+ 
+-  if (manager_->IsProbablyPromotableWebApp()) {
+-    Show(web_contents, manager_->MaybeConsumeInstallAnimation());
+-  } else {
+-    Hide();
+-  }
++  // The app menu has "Install page as app" for this.
++  Hide();
+ }
+ 
+ void PwaInstallPageActionController::Show(content::WebContents* web_contents,
+--- a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
++++ b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
+@@ -2670,7 +2670,7 @@
+        IDS_SETTINGS_ENABLE_DO_NOT_TRACK_DIALOG_LEARN_MORE_ACCESSIBILITY_LABEL},
+       {"siteSettingsSublabel", IDS_SETTINGS_PERMISSIONS_DESCRIPTION},
+       {"securityPageTitle", IDS_SETTINGS_SECURITY},
+-      {"securityPageDescription", IDS_SETTINGS_SECURITY_DESCRIPTION},
++      {"securityPageDescription", IDS_LITHIUM_SETTINGS_SECURITY_DESCRIPTION},
+       {"advancedProtectionProgramTitle",
+        IDS_SETTINGS_ADVANCED_PROTECTION_PROGRAM},
+       {"advancedProtectionProgramDesc",
+--- a/chrome/browser/ui/webui/settings/settings_ui.cc
++++ b/chrome/browser/ui/webui/settings/settings_ui.cc
+@@ -689,9 +689,8 @@
+   // Within the AI subpage are separate sections for Glic, for GEIC, and for all
+   // other AI features. The visibility of these is separately controlled, but
+   // we want to show the subpage if any of them are enabled.
+-  html_source->AddBoolean("showAiPage", !ai_settings_section.empty() ||
+-                                            show_ai_features_section ||
+-                                            enable_ai_mode_search);
++  // Lithium has no AI features.
++  html_source->AddBoolean("showAiPage", false);
+   html_source->AddBoolean("showAiPageAiFeatureSection",
+                           show_ai_features_section);
+ 

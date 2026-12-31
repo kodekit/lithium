@@ -33,6 +33,7 @@ namespace {
 
 constexpr int kHorizontalPadding = 6;
 constexpr int kIconSpacing = 4;
+// Next to vertical tabs, which give it their own width.
 constexpr int kMaxWidth = 160;
 
 }  // namespace
@@ -85,32 +86,40 @@ gfx::Size WorkspaceButton::CalculatePreferredSize(
   return size;
 }
 
+void WorkspaceButton::Layout(PassKey) {
+  LayoutSuperclass<TabStripControlButton>(this);
+  if (GetText().empty()) {
+    return;
+  }
+  // The icon and the name begin at the start of the button.
+  const gfx::Rect bounds = GetContentsBounds();
+  views::View* const icon = image_container_view();
+  icon->SetX(bounds.x() + kHorizontalPadding);
+  const int label_x = icon->bounds().right() + kIconSpacing;
+  label()->SetBounds(label_x, bounds.y(),
+                     std::max(0, bounds.right() - kHorizontalPadding - label_x),
+                     bounds.height());
+}
+
 void WorkspaceButton::Update() {
   WorkspaceController* const controller = WorkspaceController::From(browser_);
   if (!controller) {
     return;
   }
-  // Only named workspaces show their name.
-  std::u16string name;
-  bool in_named_workspace = false;
-  if (!controller->service()->GetWorkspaces().empty()) {
-    const std::optional<Workspace> workspace =
-        controller->service()->GetWorkspace(controller->shown_workspace());
-    in_named_workspace = workspace.has_value();
-    name = workspace ? workspace->name
-                     : l10n_util::GetStringUTF16(IDS_LITHIUM_MAIN_WORKSPACE);
-  }
+  const std::optional<Workspace> workspace =
+      controller->service()->GetWorkspace(controller->shown_workspace());
+  const std::u16string name =
+      workspace ? workspace->name
+                : l10n_util::GetStringUTF16(IDS_LITHIUM_MAIN_WORKSPACE);
 
   const std::u16string tooltip =
-      name.empty()
-          ? l10n_util::GetStringUTF16(IDS_LITHIUM_WORKSPACES)
-          : l10n_util::GetStringFUTF16(IDS_LITHIUM_WORKSPACE_TOOLTIP, name);
+      workspace
+          ? l10n_util::GetStringFUTF16(IDS_LITHIUM_WORKSPACE_TOOLTIP, name)
+          : l10n_util::GetStringUTF16(IDS_LITHIUM_WORKSPACES);
   SetTooltipText(tooltip);
   GetViewAccessibility().SetName(tooltip);
 
-  const std::u16string text = has_space_for_name_ && in_named_workspace
-                                  ? name
-                                  : std::u16string();
+  const std::u16string text = has_space_for_name_ ? name : std::u16string();
   if (GetText() != text) {
     SetText(text);
     UpdateColors();

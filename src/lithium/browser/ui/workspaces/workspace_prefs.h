@@ -21,6 +21,11 @@ inline constexpr char kWorkspaceNameKey[] = "name";
 inline constexpr char kWorkspaceTabCountKey[] = "tabs";
 inline constexpr char kWorkspaceContainersKey[] = "containers";
 
+// The width of the workspaces button in a horizontal tab strip.
+inline constexpr char kWorkspacesButtonWidthPref[] =
+    "lithium.workspaces.button_width";
+inline constexpr int kDefaultWorkspacesButtonWidth = 140;
+
 // Returns the ids of the containers that the saved tabs of workspaces are in.
 // Their data must be kept.
 base::flat_set<std::string> GetSavedContainerIds(const PrefService* prefs);

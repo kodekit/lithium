@@ -44,6 +44,7 @@ class WorkspaceButton : public TabStripControlButton {
   // TabStripControlButton:
   gfx::Size CalculatePreferredSize(
       const views::SizeBounds& available_size) const override;
+  void Layout(PassKey) override;
 
  private:
   void Update();

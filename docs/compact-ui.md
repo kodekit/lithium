@@ -10,8 +10,8 @@ its own window.
 | What | Chromium | Lithium |
 | --- | --- | --- |
 | Height of a tab | 34 | 28 |
-| Address bar | 34 | 30 |
-| Toolbar buttons and tab strip buttons | 34 and 28 | 30 and 26 |
+| Address bar | 34 | 30, on macOS 28 |
+| Toolbar buttons and tab strip buttons | 34 and 28 | 30 (macOS 28) and 26 |
 | Corners of tabs | 10, with curved feet | 6, straight sides |
 | Corners of buttons, fields and the address bar | round ends | at most 6 |
 
@@ -30,6 +30,14 @@ light and dark mode and the system theme.
 `patches/ui/defaults.patch` turns Memory Saver on, and leaves the buttons for
 AI Mode, Google Lens and tab search out of the way. All can be changed back in
 the settings.
+
+The address bar begins where the tabs begin; back, forward and reload stay at
+the start of the toolbar. `AlignAddressBarWithTabs` in
+`src/lithium/browser/ui/views/workspaces/workspace_bar.cc` does this, and gives
+the space back in narrow windows. With vertical tabs there is nothing to align.
+
+The toolbar has no media button, and the address bar no icon to install a
+website (`patches/defaults/fixed-settings.patch`).
 
 The larger sizes for touch screens are unchanged.
 

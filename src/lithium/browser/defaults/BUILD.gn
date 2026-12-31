@@ -1,0 +1,40 @@
+# Copyright 2026 The Lithium Authors
+# Use of this source code is governed by a BSD-style license that can be
+# found in the LICENSE file.
+
+source_set("defaults") {
+  sources = [
+    "disabled_features.cc",
+    "disabled_features.h",
+    "fixed_prefs.cc",
+    "fixed_prefs.h",
+  ]
+
+  public_deps = [ "//base" ]
+
+  deps = [
+    "//chrome/browser/indigo",
+    "//chrome/browser/ui/webui/new_tab_page/composebox/variations",
+    "//chrome/common:chrome_features",
+    "//chrome/common:constants",
+    "//components/contextual_search:prefs",
+    "//components/domain_reliability:prefs",
+    "//components/embedder_support",
+    "//components/lens:enterprise_policy",
+    "//components/lens:features",
+    "//components/network_time",
+    "//components/omnibox/browser:aim_eligibility_service_features",
+    "//components/omnibox/browser:pref_names",
+    "//components/optimization_guide/core:features",
+    "//components/optimization_guide/core:ondevice",
+    "//components/password_manager/core/common",
+    "//components/policy/core/common:common_constants",
+    "//components/prefs",
+    "//components/safe_browsing/core/common:safe_browsing_prefs",
+    "//components/search",
+    "//components/signin/public/base:signin_switches",
+    "//components/skills:features",
+    "//components/spellcheck/browser",
+    "//components/unified_consent",
+  ]
+}

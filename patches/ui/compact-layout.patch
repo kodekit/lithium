@@ -1,6 +1,20 @@
 --- a/chrome/browser/ui/layout_constants.cc
 +++ b/chrome/browser/ui/layout_constants.cc
-@@ -29,12 +29,12 @@
+@@ -17,6 +17,13 @@
+ #include "chromeos/constants/chromeos_features.h"
+ #endif
+ 
++// Height of the address bar and of the buttons next to it.
++#if BUILDFLAG(IS_MAC)
++constexpr int kCompactControlHeight = 28;
++#else
++constexpr int kCompactControlHeight = 30;
++#endif
++
+ int GetLayoutConstant(LayoutConstant constant) {
+   const bool touch_ui = ui::TouchUiController::Get()->touch_ui();
+   switch (constant) {
+@@ -29,12 +36,12 @@
      case LayoutConstant::kBookmarkBarHeight: {
        // The fixed margin ensures the bookmark buttons appear centered relative
        // to the white space above and below.
@@ -15,7 +29,7 @@
      case LayoutConstant::kBookmarkBarButtonPadding:
        return GetLayoutConstant(LayoutConstant::kToolbarElementPadding);
      case LayoutConstant::kBookmarkBarButtonImageLabelPadding:
-@@ -54,7 +54,7 @@
+@@ -54,7 +61,7 @@
      case LayoutConstant::kLocationBarChildInternalSpacing:
        return touch_ui ? 10 : 4;
      case LayoutConstant::kLocationBarChildCornerRadius:
@@ -24,7 +38,7 @@
      case LayoutConstant::kLocationBarChipIconSize:
        return 16;
      case LayoutConstant::kLocationBarChipPadding:
-@@ -62,7 +62,7 @@
+@@ -62,7 +69,7 @@
      case LayoutConstant::kLocationBarElementPadding:
        return touch_ui ? 3 : 2;
      case LayoutConstant::kLocationBarPageInfoIconVerticalPadding:
@@ -33,7 +47,7 @@
      case LayoutConstant::kLocationBarPageInfoIconLabelExtraTrailingPadding:
        return 4;
      case LayoutConstant::kLocationBarPageInfoIconDangerousLeadingPadding:
-@@ -70,7 +70,7 @@
+@@ -70,7 +77,7 @@
      case LayoutConstant::kLocationBarPageInfoIconDangerousTrailingPadding:
        return 10;
      case LayoutConstant::kLocationBarLeadingDecorationEdgePadding:
@@ -42,7 +56,7 @@
      case LayoutConstant::kLocationBarLeadingDecorationInnerPadding:
        return 8;
      case LayoutConstant::kLocationBarInputIconIndent:
-@@ -82,13 +82,13 @@
+@@ -82,13 +89,13 @@
      case LayoutConstant::kLocationBarKeywordInputTextIndent:
        return -9;
      case LayoutConstant::kLocationBarTrailingDecorationEdgePadding:
@@ -54,11 +68,11 @@
        return touch_ui ? 3 : 8;
      case LayoutConstant::kLocationBarHeight:
 -      return touch_ui ? 36 : 34;
-+      return touch_ui ? 36 : 30;
++      return touch_ui ? 36 : kCompactControlHeight;
      // LINT.IfChange(LocationBarIconSize)
      case LayoutConstant::kLocationBarIconSize:
        return touch_ui ? 20 : 16;
-@@ -114,18 +114,18 @@
+@@ -114,14 +121,14 @@
      case LayoutConstant::kTabCloseButtonSize:
        return touch_ui ? 24 : (features::IsRoundedIconsEnabled() ? 14 : 16);
      case LayoutConstant::kTabHeight:
@@ -76,20 +90,16 @@
      case LayoutConstant::kTabPreTitlePadding:
        return 8;
      case LayoutConstant::kTabVerticalPadding:
-       return 6;
-     case LayoutConstant::kTabHorizontalPadding:
-       return 8;
-     case LayoutConstant::kTabStackDistance:
-@@ -133,7 +133,7 @@
+@@ -133,7 +140,7 @@
      case LayoutConstant::kTabstripToolbarOverlap:
        return 1;
      case LayoutConstant::kToolbarButtonHeight:
 -      return touch_ui ? 48 : 34;
-+      return touch_ui ? 48 : 30;
++      return touch_ui ? 48 : kCompactControlHeight;
      case LayoutConstant::kToolbarButtonIconSize:
        return touch_ui ? kDefaultTouchableIconSize
                        : kDefaultIconSizeChromeRefresh;
-@@ -142,19 +142,19 @@
+@@ -142,19 +149,19 @@
      case LayoutConstant::kToolbarDividerHeight:
        return touch_ui ? 20 : 16;
      case LayoutConstant::kToolbarDividerSpacing:
@@ -114,7 +124,7 @@
      case LayoutConstant::kPageInfoIconSize:
        return 20;
      case LayoutConstant::kDownloadIconSize:
-@@ -162,17 +162,17 @@
+@@ -162,17 +169,17 @@
      case LayoutConstant::kMainBackgroundRegionCornerRadius:
      case LayoutConstant::kToolbarCornerRadius:
      case LayoutConstant::kVerticalTabCornerRadius:
@@ -136,7 +146,7 @@
      case LayoutConstant::kVerticalTabStripCollapsedVerticalPadding:
        return 8;
      case LayoutConstant::kVerticalTabStripComboButtonIconSize:
-@@ -186,9 +186,9 @@
+@@ -186,9 +193,9 @@
      case LayoutConstant::kVerticalTabStripTopButtonContainerHeight:
        return 28;
      case LayoutConstant::kVerticalTabStripNewTabButtonSize:
@@ -148,7 +158,7 @@
      case LayoutConstant::kVerticalTabStripTopContainerButtonSize:
        return 28;
      case LayoutConstant::kVerticalTabPinnedBorderThickness:
-@@ -227,13 +227,13 @@
+@@ -227,13 +234,13 @@
      }
  
      case TOOLBAR_BUTTON:
@@ -164,7 +174,7 @@
        }
  
      case WEB_APP_APP_MENU_CHIP_PADDING:
-@@ -246,11 +246,11 @@
+@@ -246,11 +253,11 @@
        if (touch_ui) {
          return GetLayoutInsets(TOOLBAR_BUTTON);
        } else {

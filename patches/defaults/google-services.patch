@@ -1,0 +1,92 @@
+Defaults: no Google messaging, accounts or special treatment of its sites
+
+Follows disable-gcm.patch, disable-gaia.patch and
+disable-google-host-detection.patch of ungoogled-chromium, in fewer lines:
+https://github.com/ungoogled-software/ungoogled-chromium (BSD 3-Clause)
+
+--- a/components/gcm_driver/gcm_driver_desktop.cc
++++ b/components/gcm_driver/gcm_driver_desktop.cc
+@@ -33,6 +33,10 @@
+ 
+ namespace gcm {
+ 
++namespace {
++constexpr bool kEnableGcm = false;
++}  // namespace
++
+ class GCMDriverDesktop::IOWorker : public GCMClient::Delegate {
+  public:
+   // Called on UI thread.
+@@ -1004,6 +1008,11 @@
+     GCMClient::StartMode start_mode) {
+   DCHECK(ui_thread_->RunsTasksInCurrentSequence());
+ 
++  // Lithium does not connect to Google's messaging servers.
++  if (!kEnableGcm) {
++    return GCMClient::GCM_DISABLED;
++  }
++
+   if (gcm_started_) {
+     return GCMClient::SUCCESS;
+   }
+--- a/components/google/core/common/google_util.cc
++++ b/components/google/core/common/google_util.cc
+@@ -37,6 +37,10 @@
+ 
+ namespace {
+ 
++// In Lithium, no site is recognized as one of Google's. So none of them gets
++// special treatment, such as headers about the browser.
++constexpr bool kDetectGoogleHosts = false;
++
+ bool IsPathHomePageBase(std::string_view path) {
+   return (path == "/") || (path == "/webhp");
+ }
+@@ -57,6 +61,10 @@
+                      std::string_view domain_in_lower_case,
+                      SubdomainPermission subdomain_permission,
+                      const Container& allowed_tlds) {
++  if (!kDetectGoogleHosts) {
++    return false;
++  }
++
+   // Fast path to avoid searching the registry set.
+   if (host.find(domain_in_lower_case) == std::string_view::npos) {
+     return false;
+@@ -138,7 +146,8 @@
+ // Google subdomains for google search, and an HTTP or HTTPS scheme. Requires
+ // |url| to use the standard port for its scheme (80 for HTTP, 443 for HTTPS).
+ bool IsGoogleSearchSubdomainUrl(const GURL& url) {
+-  if (!IsValidURL(url, PortPermission::DISALLOW_NON_STANDARD_PORTS)) {
++  if (!kDetectGoogleHosts ||
++      !IsValidURL(url, PortPermission::DISALLOW_NON_STANDARD_PORTS)) {
+     return false;
+   }
+ 
+@@ -353,6 +362,10 @@
+ }
+ 
+ bool IsGoogleAssociatedDomainUrl(const GURL& url) {
++  if (!kDetectGoogleHosts) {
++    return false;
++  }
++
+   if (IsGoogleDomainUrl(url, ALLOW_SUBDOMAIN, ALLOW_NON_STANDARD_PORTS)) {
+     return true;
+   }
+--- a/google_apis/gaia/gaia_auth_fetcher.cc
++++ b/google_apis/gaia/gaia_auth_fetcher.cc
+@@ -250,6 +250,13 @@
+     const net::NetworkTrafficAnnotationTag& traffic_annotation) {
+   DCHECK(!fetch_pending_) << "Tried to fetch two things at once!";
+ 
++  // Lithium has no sign-in to the browser. Without this, it would still ask
++  // Google at each start which accounts are signed in on its websites.
++  constexpr bool kEnableGaia = false;
++  if (!kEnableGaia) {
++    return;
++  }
++
+   auto resource_request = std::make_unique<network::ResourceRequest>();
+   resource_request->url = gaia_gurl;
+   original_url_ = gaia_gurl;

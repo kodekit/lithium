@@ -127,6 +127,8 @@ WorkspaceService::~WorkspaceService() {
 // static
 void WorkspaceService::RegisterProfilePrefs(PrefRegistrySimple* registry) {
   registry->RegisterListPref(kWorkspacesPref);
+  registry->RegisterIntegerPref(kWorkspacesButtonWidthPref,
+                                kDefaultWorkspacesButtonWidth);
 }
 
 std::vector<Workspace> WorkspaceService::GetWorkspaces() const {

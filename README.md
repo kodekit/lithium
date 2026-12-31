@@ -8,6 +8,7 @@ layout. Everything else is Chromium.
 | Containers: separate cookies and sign-ins per tab | done | [docs/containers.md](docs/containers.md) |
 | Compact tabs and address bar | done | [docs/compact-ui.md](docs/compact-ui.md) |
 | Workspaces: named sets of tabs | done | [docs/workspaces.md](docs/workspaces.md) |
+| No AI, Safe Browsing, search suggestions or background calls to Google | done | [docs/defaults.md](docs/defaults.md) |
 | Tab stacking | planned for version 2 | [docs/tab-stacking.md](docs/tab-stacking.md) |
 
 The Chromium version is in [CHROMIUM_VERSION](CHROMIUM_VERSION).
@@ -43,6 +44,10 @@ and under the [Mozilla Public License 2.0](src/brave/LICENSE). That licence
 asks you to tell people you give the app to where its source is: this
 repository. Vivaldi served as an example for
 the design; none of its code is included.
+
+`patches/defaults/google-services.patch` follows patches of
+[ungoogled-chromium](https://github.com/ungoogled-software/ungoogled-chromium),
+which are under the BSD 3-Clause licence.
 
 The `patches/containers/brave-*.patch` files are from Brave too and under the
 same Mozilla licence.

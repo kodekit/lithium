@@ -18,7 +18,7 @@ Rules:
 
 - The shown workspace is always the one of the active tab. Whatever activates a
   tab, such as tab search or a notification, also switches to its workspace.
-- Every window has a workspace "Main". A named workspace is open in at most one
+- Every window has a main workspace, shown as "Workspaces". A named workspace is open in at most one
   window; choosing it elsewhere brings that window to the front.
 - The tabs of named workspaces are also saved to disk. After their window was
   closed, choosing the workspace opens them again.
@@ -33,7 +33,8 @@ Rules:
 | Leaving tabs out of the tab strip | `horizontal-tab-strip.patch`, `vertical-tab-strip.patch` |
 | Button next to the tabs, tab context menu | `workspace-button.patch`, `tab-menu.patch` |
 
-The list is in the preference `lithium.workspaces.list`, the tabs are in
+The list is in the preference `lithium.workspaces.list`, the width of the button
+in `lithium.workspaces.button_width`, the tabs are in
 `Lithium Workspaces` in the profile folder.
 
 ## Use
@@ -41,6 +42,10 @@ The list is in the preference `lithium.workspaces.list`, the tabs are in
 - The button to the left of the tabs lists the workspaces, and creates, renames
   and deletes them.
 - Right-click a tab, "Move to workspace", to move the selected tabs.
+
+- Drag the line between the button and the tabs to change the width of the
+  button (100 to 320, normally 140). It is the same in all windows and does not
+  depend on the name of the workspace. A double click on the line resets it.
 
 ## Limits
 

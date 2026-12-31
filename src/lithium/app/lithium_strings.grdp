@@ -135,7 +135,7 @@
     Workspace: <ph name="WORKSPACE_NAME">$1<ex>Research</ex></ph>
   </message>
   <message name="IDS_LITHIUM_MAIN_WORKSPACE" desc="Name of the workspace that every window starts with.">
-    Main
+    Workspaces
   </message>
   <message name="IDS_LITHIUM_DEFAULT_WORKSPACE_NAME" desc="Suggested name for a new workspace.">
     Workspace <ph name="NUMBER">$1<ex>2</ex></ph>
@@ -157,5 +157,9 @@
   </message>
   <message name="IDS_LITHIUM_DELETE_WORKSPACE_BODY" desc="Text of the dialog that asks before a workspace is deleted.">
     Its tabs are closed. You can still reopen them from your history.
+  </message>
+
+  <message name="IDS_LITHIUM_SETTINGS_SECURITY_DESCRIPTION" desc="Describes the page of the security settings in the list of privacy settings.">
+    Secure connections, security keys, certificates and other security settings
   </message>
 </grit-part>
