@@ -46,17 +46,10 @@ __attribute__((constructor)) static void Install(void) {
   if (!mode || ![NSProcessInfo.processInfo.processName isEqual:@"Lithium"]) {
     return;
   }
-  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 3 * NSEC_PER_SEC),
-                 dispatch_get_main_queue(), ^{
+  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, atoi(getenv("LN_DELAY")) * NSEC_PER_SEC),
+                 strcmp(getenv("LN_THREAD"), "main") ? dispatch_get_global_queue(0, 0) : dispatch_get_main_queue(), ^{
                    if (!strcmp(mode, "udp")) {
                      ConnectUDP();
-                   } else if (!strcmp(mode, "repeat")) {
-                     ConnectUDP();
-                     [NSTimer scheduledTimerWithTimeInterval:3
-                                                     repeats:YES
-                                                       block:^(NSTimer* t) {
-                                                         ConnectUDP();
-                                                       }];
                    } else if (!strcmp(mode, "tcp")) {
                      ConnectTCP();
                    } else if (!strcmp(mode, "browse")) {

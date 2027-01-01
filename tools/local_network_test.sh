@@ -2,13 +2,13 @@
 # Checks on a Mac when macOS asks for access to the local network, and whether
 # Lithium is then listed in System Settings > Privacy & Security.
 #
-# Usage: tools/local_network_test.sh <Lithium.dmg> <output directory> <mode>
+# Usage: tools/local_network_test.sh <Lithium.dmg> <output directory> <mode> [<delay>] [main|other]
 #   start: only the start, everything is as it ships
 #   allow: like start, and "Allow" is clicked
 #   page: a page on the local network is opened
-#   udp, repeat, tcp, browse: the browser process itself uses the local network
+#   udp, tcp, browse: the browser process itself uses the local network
 set -uo pipefail
-here="$(cd "$(dirname "$0")" && pwd)"; dmg="$1"; out="$2"; mode="$3"
+here="$(cd "$(dirname "$0")" && pwd)"; dmg="$1"; out="$2"; mode="$3"; delay="${4:-3}"; thread="${5:-main}"
 mkdir -p "$out"
 app=/Applications/Lithium.app
 shot() { limit 10 screencapture -x "$out/$1.png"; }
@@ -26,7 +26,8 @@ gateway="$(route -n get default | awk '/gateway/{print $2}')"
 url=about:blank; [ "$mode" = page ] && url="http://$gateway:81/"
 
 limit 20 open -na "$app" --env DYLD_INSERT_LIBRARIES=/tmp/test.dylib \
-  --env LN_MODE="$mode" --env LN_GATEWAY="$gateway" --args \
+  --env LN_MODE="$mode" \
+  --env LN_DELAY="$delay" --env LN_THREAD="$thread" --env LN_GATEWAY="$gateway" --args \
   --user-data-dir=/tmp/ln --no-first-run --no-default-browser-check \
   --use-mock-keychain "$url"
 pictures() {  # pictures <from second> <to second>
