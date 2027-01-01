@@ -10,6 +10,8 @@ layout. Everything else is Chromium.
 | Workspaces: named sets of tabs | done | [docs/workspaces.md](docs/workspaces.md) |
 | No AI, Safe Browsing, search suggestions or connections of the browser to Google | done | [docs/defaults.md](docs/defaults.md) |
 | Fingerprint protection | done | [docs/defaults.md](docs/defaults.md#fingerprint-protection) |
+| Third-party cookies blocked, Do Not Track, no addresses through WebRTC, secure connections first | done | [docs/defaults.md](docs/defaults.md#stricter-defaults) |
+| New tabs open the new tab page, the homepage or a blank page | done | [docs/defaults.md](docs/defaults.md#new-tabs) |
 | Tab stacking | planned for version 2 | [docs/tab-stacking.md](docs/tab-stacking.md) |
 
 The Chromium version is in [CHROMIUM_VERSION](CHROMIUM_VERSION).

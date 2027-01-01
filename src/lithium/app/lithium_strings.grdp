@@ -162,4 +162,33 @@
   <message name="IDS_LITHIUM_SETTINGS_SECURITY_DESCRIPTION" desc="Describes the page of the security settings in the list of privacy settings.">
     Secure connections, security keys, certificates and other security settings
   </message>
+
+  <!-- Settings -->
+  <message name="IDS_LITHIUM_NEW_TAB_PAGE_LABEL" desc="Label of a menu in the settings that selects what a new tab shows.">
+    New tabs open
+  </message>
+  <message name="IDS_LITHIUM_NEW_TAB_PAGE_DEFAULT" desc="Option of the menu 'New tabs open': the browser's own new tab page.">
+    New tab page
+  </message>
+  <message name="IDS_LITHIUM_NEW_TAB_PAGE_HOMEPAGE" desc="Option of the menu 'New tabs open': the website the user set as the homepage.">
+    Homepage
+  </message>
+  <message name="IDS_LITHIUM_NEW_TAB_PAGE_BLANK" desc="Option of the menu 'New tabs open': an empty page.">
+    Blank page
+  </message>
+  <message name="IDS_LITHIUM_HOMEPAGE_ADDRESS" desc="Label of a text field in the settings for the web address of the homepage.">
+    Homepage address
+  </message>
+  <message name="IDS_LITHIUM_WEBRTC_LABEL" desc="Label of a menu in the settings that selects what WebRTC, which websites use for calls, may reveal.">
+    IP addresses in WebRTC
+  </message>
+  <message name="IDS_LITHIUM_WEBRTC_DESCRIPTION" desc="Explains the menu 'IP addresses in WebRTC'.">
+    Websites use WebRTC for calls, and it can reveal your IP addresses. If a call doesn’t connect, try showing them.
+  </message>
+  <message name="IDS_LITHIUM_WEBRTC_HIDE" desc="Option of the menu 'IP addresses in WebRTC': websites cannot find out the IP addresses.">
+    Hide
+  </message>
+  <message name="IDS_LITHIUM_WEBRTC_SHOW" desc="Option of the menu 'IP addresses in WebRTC': the normal behavior of Chromium.">
+    Show
+  </message>
 </grit-part>

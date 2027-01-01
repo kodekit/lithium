@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-#include "lithium/browser/defaults/disabled_features.h"
+#include "lithium/browser/defaults/feature_overrides.h"
 
 #include <functional>
 
@@ -17,11 +17,13 @@
 #include "components/optimization_guide/core/optimization_guide_features.h"
 #include "components/search/ntp_features.h"
 #include "components/skills/features.h"
+#include "components/universal_optout/features.h"
 #include "content/public/common/content_features.h"
+#include "services/network/public/cpp/features.h"
 
 namespace lithium {
 
-std::vector<base::FeatureList::FeatureOverrideInfo> WithDisabledFeatures(
+std::vector<base::FeatureList::FeatureOverrideInfo> WithLithiumFeatures(
     std::vector<base::FeatureList::FeatureOverrideInfo> overrides) {
   const std::reference_wrapper<const base::Feature> disabled[] = {
       // Gemini, AI Mode and Google Lens.
@@ -55,6 +57,19 @@ std::vector<base::FeatureList::FeatureOverrideInfo> WithDisabledFeatures(
   for (const auto& feature : disabled) {
     overrides.emplace_back(feature,
                            base::FeatureList::OVERRIDE_DISABLE_FEATURE);
+  }
+
+  const std::reference_wrapper<const base::Feature> enabled[] = {
+      // The setting for Global Privacy Control.
+      universal_optout::features::kUniversalOptOutSettings,
+
+      // Websites need permission to reach devices on the local network through
+      // WebRTC, too.
+      network::features::kLocalNetworkAccessChecksWebRTC,
+  };
+  for (const auto& feature : enabled) {
+    overrides.emplace_back(feature,
+                           base::FeatureList::OVERRIDE_ENABLE_FEATURE);
   }
   return overrides;
 }

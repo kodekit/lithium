@@ -2,8 +2,8 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-#ifndef LITHIUM_BROWSER_DEFAULTS_DISABLED_FEATURES_H_
-#define LITHIUM_BROWSER_DEFAULTS_DISABLED_FEATURES_H_
+#ifndef LITHIUM_BROWSER_DEFAULTS_FEATURE_OVERRIDES_H_
+#define LITHIUM_BROWSER_DEFAULTS_FEATURE_OVERRIDES_H_
 
 #include <vector>
 
@@ -11,9 +11,9 @@
 
 namespace lithium {
 
-// Adds the features that are off in Lithium to `overrides`: AI, and services
-// of Google. chrome://flags and the command line take precedence.
-std::vector<base::FeatureList::FeatureOverrideInfo> WithDisabledFeatures(
+// Adds the features that Lithium turns off (AI and services of Google) or on
+// (privacy) to `overrides`. chrome://flags and the command line take precedence.
+std::vector<base::FeatureList::FeatureOverrideInfo> WithLithiumFeatures(
     std::vector<base::FeatureList::FeatureOverrideInfo> overrides);
 
 // Turns off the updates of components from Google's servers for this run, as
@@ -22,4 +22,4 @@ void DisableComponentUpdates();
 
 }  // namespace lithium
 
-#endif  // LITHIUM_BROWSER_DEFAULTS_DISABLED_FEATURES_H_
+#endif  // LITHIUM_BROWSER_DEFAULTS_FEATURE_OVERRIDES_H_

@@ -1,0 +1,175 @@
+--- a/chrome/browser/chrome_content_browser_client.cc
++++ b/chrome/browser/chrome_content_browser_client.cc
+@@ -418,6 +418,7 @@
+ #include "gpu/config/gpu_switches.h"
+ #include "ipc/ipc_channel_proxy.h"
+ #include "lithium/browser/defaults/fingerprint_protection.h"
++#include "lithium/browser/defaults/new_tab_page.h"
+ #include "media/base/media_switches.h"
+ #include "media/media_buildflags.h"
+ #include "media/mojo/buildflags.h"
+@@ -5275,6 +5276,8 @@
+   // NTP policy takes precedence over extensions that override the NTP.
+   handler->AddHandlerPair(&HandleNewTabPageLocationOverride,
+                           BrowserURLHandler::null_handler());
++  handler->AddHandlerPair(&lithium::HandleNewTabPage,
++                          BrowserURLHandler::null_handler());
+ 
+   for (auto& part : extra_parts_) {
+     part->BrowserURLHandlerCreated(handler);
+--- a/chrome/browser/extensions/BUILD.gn
++++ b/chrome/browser/extensions/BUILD.gn
+@@ -1088,6 +1088,7 @@
+       "//extensions/common/api",
+       "//extensions/strings",
+       "//google_apis",
++      "//lithium/browser/defaults",
+       "//media:media_buildflags",
+       "//pdf:buildflags",
+       "//printing/buildflags",
+--- a/chrome/browser/extensions/api/settings_private/prefs_util.cc
++++ b/chrome/browser/extensions/api/settings_private/prefs_util.cc
+@@ -82,6 +82,7 @@
+ #include "extensions/browser/extension_system.h"
+ #include "extensions/browser/management_policy.h"
+ #include "extensions/common/extension.h"
++#include "lithium/browser/defaults/new_tab_page.h"
+ 
+ #if BUILDFLAG(IS_CHROMEOS)
+ #include "ash/constants/ash_login_pref_names.h"
+@@ -324,6 +325,7 @@
+ #if BUILDFLAG(IS_LINUX)
+   (*s_allowlist)[::prefs::kSystemTheme] = settings_api::PrefType::kNumber;
+ #endif
++  (*s_allowlist)[lithium::kNewTabPagePref] = settings_api::PrefType::kNumber;
+   (*s_allowlist)[::prefs::kHomePage] = settings_api::PrefType::kUrl;
+   (*s_allowlist)[::prefs::kHomePageIsNewTabPage] =
+       settings_api::PrefType::kBoolean;
+--- a/chrome/browser/prefs/browser_prefs.cc
++++ b/chrome/browser/prefs/browser_prefs.cc
+@@ -233,6 +233,7 @@
+ #include "content/public/common/buildflags.h"
+ #include "extensions/buildflags/buildflags.h"
+ #include "lithium/browser/defaults/default_prefs.h"
++#include "lithium/browser/defaults/new_tab_page.h"
+ #include "lithium/browser/ui/containers/saved_tab_containers.h"
+ #include "net/http/http_server_properties_manager.h"
+ #include "pdf/buildflags.h"
+@@ -2258,6 +2259,7 @@
+   syncer::SyncPrefs::RegisterProfilePrefs(registry);
+   syncer::SyncTransportDataPrefs::RegisterProfilePrefs(registry);
+   TemplateURLPrepopulateData::RegisterProfilePrefs(registry);
++  lithium::RegisterNewTabPagePrefs(registry);
+   lithium::RegisterSavedTabContainerPrefs(registry);
+   tab_groups::prefs::RegisterProfilePrefs(registry);
+   translate::TranslatePrefs::RegisterProfilePrefs(registry);
+--- a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
++++ b/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
+@@ -5,6 +5,7 @@
+ import {html} from '//resources/lit/v3_0/lit.rollup.js';
+ 
+ import type {SettingsAppearancePageElement} from './appearance_page.js';
++import {NEW_TAB_PAGE_HOMEPAGE} from './appearance_page.js';
+ 
+ export function getHtml(this: SettingsAppearancePageElement) {
+   return html`<!--_html_template_start_-->
+@@ -117,6 +118,25 @@
+         </settings-radio-group>
+       </div>
+     ` : ''}
++    <div class="cr-row">
++      <div class="flex cr-padded-text" aria-hidden="true">
++        $i18n{newTabPageLabel}
++      </div>
++      <settings-dropdown-menu id="newTabPage" label="$i18n{newTabPageLabel}"
++          pref-key="lithium.new_tab_page"
++          .menuOptions="${this.newTabPageOptions_}">
++      </settings-dropdown-menu>
++    </div>
++    ${this.newTabPagePref_?.value === NEW_TAB_PAGE_HOMEPAGE ? html`
++      <div class="cr-row continuation">
++        <div class="flex cr-padded-text" aria-hidden="true">
++          $i18n{homepageAddress}
++        </div>
++        <home-url-input id="newTabHomepage" class="flex" .canTab="${true}"
++            label="$i18n{homepageAddress}">
++        </home-url-input>
++      </div>
++    ` : ''}
+     <div class="hr"
+         ?hidden="${!this.showHr_(
+             this.pageVisibility_.homeButton,
+--- a/chrome/browser/resources/settings/appearance_page/appearance_page.ts
++++ b/chrome/browser/resources/settings/appearance_page/appearance_page.ts
+@@ -61,6 +61,11 @@
+ const TAB_STYLING_SETTING_ELEMENT_ID = 'kTabStylingSettingElementId';
+ // </if>
+ 
++// What a new tab shows. Must match lithium::NewTabPage.
++const NEW_TAB_PAGE_DEFAULT: number = 0;
++export const NEW_TAB_PAGE_HOMEPAGE: number = 1;
++const NEW_TAB_PAGE_BLANK: number = 2;
++
+ type PrefObject<T> = chrome.settingsPrivate.PrefObject<T>;
+ 
+ /**
+@@ -142,6 +147,8 @@
+       defaultFontSizePref_: {type: Object},
+       homepageIsNewTabPagePref_: {type: Object},
+       homepagePref_: {type: Object},
++      newTabPagePref_: {type: Object},
++      newTabPageOptions_: {type: Array},
+       pinContextualTaskButtonPref_: {type: Object},
+       pinnedActionsPref_: {type: Object},
+       pinSplitTabButtonPref_: {type: Object},
+@@ -201,6 +208,7 @@
+   protected accessor homepageIsNewTabPagePref_: PrefObject<boolean>|undefined =
+       undefined;
+   protected accessor homepagePref_: PrefObject<string>|undefined = undefined;
++  protected accessor newTabPagePref_: PrefObject<number>|undefined = undefined;
+   private accessor pinContextualTaskButtonPref_: PrefObject<boolean>|undefined =
+       undefined;
+   private accessor pinnedActionsPref_: PrefObject<string[]>|undefined =
+@@ -268,6 +276,20 @@
+   ];
+   // </if>
+ 
++  protected accessor newTabPageOptions_: DropdownMenuOptionList = [
++    {
++      value: NEW_TAB_PAGE_DEFAULT,
++      name: loadTimeData.getString('newTabPageDefault'),
++    },
++    {
++      value: NEW_TAB_PAGE_HOMEPAGE,
++      name: loadTimeData.getString('newTabPageHomepage'),
++    },
++    {
++      value: NEW_TAB_PAGE_BLANK,
++      name: loadTimeData.getString('newTabPageBlank'),
++    },
++  ];
+   protected accessor tabStripOptions_: DropdownMenuOptionList = [
+     {value: 'true', name: loadTimeData.getString('uiFeatureAlignSide')},
+     {value: 'false', name: loadTimeData.getString('uiFeatureAlignTop')},
+@@ -351,6 +373,7 @@
+       // </if>
+       'homepage': 'homepagePref_',
+       'homepage_is_newtabpage': 'homepageIsNewTabPagePref_',
++      'lithium.new_tab_page': 'newTabPagePref_',
+       'side_panel.alignment_overrides': 'sidePanelAlignmentOverridesPref_',
+       'side_panel.is_right_aligned': 'sidePanelIsRightAlignedPref_',
+       'toolbar.pinned_actions': 'pinnedActionsPref_',
+--- a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
++++ b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
+@@ -607,6 +607,11 @@
+       {"sidePanelAlignmentA11yLabel",
+        IDS_SETTINGS_SIDE_PANEL_ALIGNMENT_A11Y_LABEL},
+       {"tabSearchPosition", IDS_SETTINGS_TAB_SEARCH_POSITION},
++      {"newTabPageLabel", IDS_LITHIUM_NEW_TAB_PAGE_LABEL},
++      {"newTabPageDefault", IDS_LITHIUM_NEW_TAB_PAGE_DEFAULT},
++      {"newTabPageHomepage", IDS_LITHIUM_NEW_TAB_PAGE_HOMEPAGE},
++      {"newTabPageBlank", IDS_LITHIUM_NEW_TAB_PAGE_BLANK},
++      {"homepageAddress", IDS_LITHIUM_HOMEPAGE_ADDRESS},
+       {"homePageNtp", IDS_SETTINGS_HOME_PAGE_NTP},
+       {"changeHomePage", IDS_SETTINGS_CHANGE_HOME_PAGE},
+       {"pageZoom", IDS_SETTINGS_PAGE_ZOOM_LABEL},

@@ -16,3 +16,6 @@ containers/saved-tabs.patch
 defaults/fixed-settings.patch
 defaults/google-services.patch
 defaults/fingerprinting.patch
+defaults/privacy.patch
+defaults/google-search.patch
+ui/new-tab-page.patch
