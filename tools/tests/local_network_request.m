@@ -50,6 +50,13 @@ __attribute__((constructor)) static void Install(void) {
                  dispatch_get_main_queue(), ^{
                    if (!strcmp(mode, "udp")) {
                      ConnectUDP();
+                   } else if (!strcmp(mode, "repeat")) {
+                     ConnectUDP();
+                     [NSTimer scheduledTimerWithTimeInterval:3
+                                                     repeats:YES
+                                                       block:^(NSTimer* t) {
+                                                         ConnectUDP();
+                                                       }];
                    } else if (!strcmp(mode, "tcp")) {
                      ConnectTCP();
                    } else if (!strcmp(mode, "browse")) {

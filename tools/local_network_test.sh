@@ -4,7 +4,8 @@
 #
 # Usage: tools/local_network_test.sh <Lithium.dmg> <output directory> <mode>
 #   page: a page on the local network is opened; everything is as it ships
-#   udp, tcp, browse: the browser process itself uses the local network
+#   allow: like udp, and "Allow" is clicked
+#   udp, repeat, tcp, browse: the browser process itself uses the local network
 set -uo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"; dmg="$1"; out="$2"; mode="$3"
 mkdir -p "$out"
@@ -24,15 +25,27 @@ gateway="$(route -n get default | awk '/gateway/{print $2}')"
 url=about:blank; [ "$mode" = page ] && url="http://$gateway:81/"
 
 limit 20 open -na "$app" --env DYLD_INSERT_LIBRARIES=/tmp/test.dylib \
-  --env LN_MODE="$mode" --env LN_GATEWAY="$gateway" --args \
+  --env LN_MODE="${mode/allow/udp}" --env LN_GATEWAY="$gateway" --args \
   --user-data-dir=/tmp/ln --no-first-run --no-default-browser-check \
   --use-mock-keychain "$url"
-for t in 10 20 40 70; do
-  while [ "$SECONDS" -lt "$t" ]; do sleep 1; done
-  shot "at-$t"
-done
+pictures() {  # pictures <from second> <to second>
+  for t in $(seq "$1" 10 "$2"); do
+    while [ "$SECONDS" -lt "$t" ]; do sleep 1; done
+    shot "at-$(printf %03d "$t")"
+  done
+}
+start=$SECONDS; echo "started at $start s"
+pictures 20 150
+if [ "$mode" = allow ]; then
+  osascript -l JavaScript -e 'ObjC.import("CoreGraphics");
+    for (const type of [5, 1, 2]) {
+      $.CGEventPost(0, $.CGEventCreateMouseEvent($(), type, {x: 1018, y: 414}, 0));
+      delay(0.3);
+    }'
+  pictures 160 170
+fi
 listed after
 limit 20 open "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_LocalNetwork"
-sleep 15; shot settings-1; sleep 15; shot settings-2
-limit 60 sudo log show --last 4m --style compact --predicate '(eventMessage CONTAINS "LNTEST") OR (eventMessage CONTAINS[c] "lithium" AND (process == "nehelper" OR process == "nesessionmanager" OR process == "UserNotificationCenter"))' 2>/dev/null |
-  cut -c1-260 | awk '{k=$0; sub(/^[^ ]+ [^ ]+ /,"",k)} !seen[k]++' | head -60
+pictures $((SECONDS / 10 * 10 + 20)) $((SECONDS / 10 * 10 + 90))
+limit 90 sudo log show --last 6m --style compact --predicate '(eventMessage CONTAINS "LNTEST") OR (eventMessage CONTAINS[c] "lithium" AND (process == "nehelper" OR process == "nesessionmanager" OR process == "UserNotificationCenter")) OR (process == "nehelper" AND (eventMessage CONTAINS[c] "local network" OR eventMessage CONTAINS[c] "alert" OR eventMessage CONTAINS[c] "prompt"))' 2>/dev/null |
+  cut -c1-260 | awk '{k=$0; sub(/^[^ ]+ [^ ]+ /,"",k)} !seen[k]++' | grep -v "cache\|installed notif\|Removing" | head -60
