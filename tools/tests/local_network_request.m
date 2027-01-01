@@ -39,6 +39,26 @@ static void ConnectTCP(void) {
   NSLog(@"LNTEST tcp: %d %s", result, result ? strerror(errno) : "");
 }
 
+// Logs the UDP connections of the browser itself to the discard port.
+static int LoggedConnect(int s, const struct sockaddr* to, socklen_t length) {
+  int result = connect(s, to, length);
+  int error = errno;
+  if (to->sa_family == AF_INET6 &&
+      ((const struct sockaddr_in6*)to)->sin6_port == htons(9)) {
+    NSLog(@"LNTEST connect %{public}s scope %u: %d %{public}s",
+          NSThread.isMainThread ? "main" : "other",
+          ((const struct sockaddr_in6*)to)->sin6_scope_id, result,
+          result ? strerror(error) : "");
+  }
+  errno = error;
+  return result;
+}
+
+__attribute__((used, section("__DATA,__interpose"))) static struct {
+  const void* replacement;
+  const void* original;
+} interpose = {(const void*)LoggedConnect, (const void*)connect};
+
 static NSNetServiceBrowser* browser;
 
 __attribute__((constructor)) static void Install(void) {

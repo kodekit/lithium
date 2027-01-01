@@ -2,7 +2,8 @@
 # Checks on a Mac when macOS asks for access to the local network, and whether
 # Lithium is then listed in System Settings > Privacy & Security.
 #
-# Usage: tools/local_network_test.sh <Lithium.dmg> <output directory> <mode> [<delay>] [main|other]
+# Usage: tools/local_network_test.sh <Lithium.dmg> <output directory> <mode>
+#            [<delay>] [main|other]
 #   start: only the start, everything is as it ships
 #   allow: like start, and "Allow" is clicked
 #   page: a page on the local network is opened
