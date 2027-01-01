@@ -13,8 +13,8 @@ namespace lithium {
 //
 // Without this, the first use is in the network service, which is a helper app
 // of its own, and macOS may not ask then: pages of devices at home just keep
-// loading. Ask only once per start. In tests, macOS took one to two minutes to
-// show the question, and repeated requests led to none at all.
+// loading. Ask only once per start. In tests, macOS took one to five minutes to
+// show the question, and a second request led to none at all.
 void RequestLocalNetworkAccess();
 
 }  // namespace lithium

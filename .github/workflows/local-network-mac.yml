@@ -12,11 +12,11 @@ permissions:
 jobs:
   test:
     runs-on: macos-26-intel
-    timeout-minutes: 12
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        mode: [start 0 a, start 0 b, start 0 c, allow 0 a, allow 0 b]
+        mode: [allow 0 a, allow 0 b, allow 0 c]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

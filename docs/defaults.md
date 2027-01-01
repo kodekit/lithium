@@ -62,7 +62,8 @@ Two separate permissions protect devices at home, such as a router or a printer:
 
 - **macOS** asks whether Lithium itself may use the local network. Lithium makes
   it ask at the first start: `src/lithium/browser/mac/local_network.cc`. The
-  question can take a minute or two to appear. Afterwards, Lithium is meant to
+  question can take some minutes to appear, and sometimes only comes at the
+  next start. Afterwards, Lithium is meant to
   be listed in System Settings > Privacy & Security > Local Network. macOS has
   no way to add an app there by hand.
 - **Lithium** asks for each public website that wants to reach such a device.

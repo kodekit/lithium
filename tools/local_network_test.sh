@@ -38,7 +38,7 @@ pictures() {  # pictures <from second> <to second>
   done
 }
 start=$SECONDS; echo "started at $start s"
-for round in 1 2 3; do
+for round in $([ "$mode" = allow ] && echo 1 2 3 4 5 || echo 1 2 3); do
   pictures $((SECONDS / 10 * 10 + 10)) $((SECONDS / 10 * 10 + 70))
   [ "$mode" = allow ] || continue
   osascript -l JavaScript -e 'ObjC.import("CoreGraphics");
