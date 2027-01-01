@@ -4,7 +4,7 @@
 #
 # Usage: tools/local_network_test.sh <Lithium.dmg> <output directory> <mode>
 #            [<delay>] [main|other]
-#   start: only the start, everything is as it ships
+#   start: only the start, everything as it ships
 #   allow: like start, and "Allow" is clicked
 #   page: a page on the local network is opened
 #   udp, tcp, browse: the browser process itself uses the local network
