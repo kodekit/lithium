@@ -14,6 +14,7 @@ stricter value than in Chromium.
 | Chromium features that are off or on | `src/lithium/browser/defaults/feature_overrides.cc` |
 | Two calls to the files above, and hidden controls in the settings and the toolbar | `patches/defaults/fixed-settings.patch` |
 | Google's messaging service, recognising Google's sites, Translate, the default search engine | `patches/defaults/google-services.patch` |
+| Permission for the local network on macOS | `src/lithium/browser/mac`, `patches/defaults/local-network-mac.patch` |
 | The address for searching with Google | `patches/defaults/google-search.patch` |
 | The block on connections to Google | `src/lithium/network/google_blocker.cc`, called in the same patch |
 | Fingerprint protection | `src/brave/third_party/blink/renderer/core/farbling`, `src/lithium/browser/defaults/fingerprint_protection.cc`, `patches/defaults/fingerprinting.patch` |
@@ -53,6 +54,23 @@ between two people and some games don't. Choose "Show" if a call fails.
 
 **Third-party cookies**: if signing in to a website through another one fails,
 allow cookies for that website with the icon in the address bar.
+
+## The local network on macOS
+
+Two separate permissions protect devices at home, such as a router or a printer:
+
+- **macOS** asks whether Lithium itself may use the local network. Lithium makes
+  it ask at the first start: `src/lithium/browser/mac/local_network.cc`. The
+  question can take a minute or two to appear. Afterwards, Lithium is meant to
+  be listed in System Settings > Privacy & Security > Local Network. macOS has
+  no way to add an app there by hand.
+- **Lithium** asks for each public website that wants to reach such a device.
+  `chrome://flags/#local-network-access-check` is about this one only.
+
+macOS recognizes an app by its signature. Without an Apple Developer ID each
+build has a new one, so the question comes again after an update. Several copies
+of Lithium on the same Mac confuse the list: keep the one in Applications.
+`tools/local_network_test.sh` checks this on a Mac.
 
 ## Searching with Google
 

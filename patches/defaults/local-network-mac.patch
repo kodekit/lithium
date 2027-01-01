@@ -1,0 +1,45 @@
+Asks for access to the local network when the browser starts on macOS.
+
+Chromium leaves that to the network service, which is a helper app, and macOS
+may not ask then. See src/lithium/browser/mac/local_network.h.
+--- a/chrome/app/chromium_strings.grd
++++ b/chrome/app/chromium_strings.grd
+@@ -2071,7 +2071,7 @@
+           Once Chromium has access, websites will be able to ask you for access.
+         </message>
+         <message name="IDS_LOCAL_NETWORK_ACCESS_PERMISSION_DESC" desc="Text shown in the macOS permission dialog, describing why Chrome needs the permission to access local network.">
+-          This will allow you to select from available devices and display content on them.
++          Lithium needs this to open websites and devices in your own network, such as a router, a printer or a home server.
+         </message>
+       </if>
+ 
+--- a/chrome/browser/BUILD.gn
++++ b/chrome/browser/BUILD.gn
+@@ -1829,6 +1829,7 @@
+       "//chrome/browser/enterprise/connectors/device_trust/key_management/core/mac",
+       "//chrome/browser/mac",
+       "//chrome/browser/mac:impl",
++      "//lithium/browser/mac",
+       "//chrome/browser/renderer_host:delegate",
+       "//chrome/browser/renderer_host:delegate_impl",
+       "//chrome/browser/renderer_host:history_swiper",
+--- a/chrome/browser/chrome_browser_main_mac.mm
++++ b/chrome/browser/chrome_browser_main_mac.mm
+@@ -42,6 +42,7 @@
+ #include "components/version_info/channel.h"
+ #include "content/public/common/main_function_params.h"
+ #include "content/public/common/result_codes.h"
++#include "lithium/browser/mac/local_network.h"
+ #include "net/cert/internal/system_trust_store.h"
+ #include "ui/base/cocoa/permissions_utils.h"
+ #include "ui/base/l10n/l10n_util.h"
+@@ -179,6 +180,9 @@
+ void ChromeBrowserMainPartsMac::PostProfileInit(Profile* profile,
+                                                 bool is_initial_profile) {
+   ChromeBrowserMainPartsPosix::PostProfileInit(profile, is_initial_profile);
++  if (is_initial_profile) {
++    lithium::RequestLocalNetworkAccess();
++  }
+ }
+ 
+ void ChromeBrowserMainPartsMac::DidEndMainMessageLoop() {

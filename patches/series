@@ -19,3 +19,4 @@ defaults/fingerprinting.patch
 defaults/privacy.patch
 defaults/google-search.patch
 ui/new-tab-page.patch
+defaults/local-network-mac.patch

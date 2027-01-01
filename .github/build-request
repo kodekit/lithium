@@ -2,3 +2,4 @@ Change this file on a branch to start a macOS build from it. A line such as
 "parts: [5]" at the end compiles only these parts, for a run that lacks them.
 
 10: workspace bar, fixed defaults, no Google connections, fingerprint protection
+11: privacy defaults, Google search address, choice of the new tab page, local network
