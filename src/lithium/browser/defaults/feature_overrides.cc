@@ -20,6 +20,7 @@
 #include "components/universal_optout/features.h"
 #include "content/public/common/content_features.h"
 #include "services/network/public/cpp/features.h"
+#include "third_party/blink/public/common/features.h"
 
 namespace lithium {
 
@@ -60,7 +61,8 @@ std::vector<base::FeatureList::FeatureOverrideInfo> WithLithiumFeatures(
   }
 
   const std::reference_wrapper<const base::Feature> enabled[] = {
-      // The setting for Global Privacy Control.
+      // Global Privacy Control, and its setting.
+      blink::features::kGlobalPrivacyControlApi,
       universal_optout::features::kUniversalOptOutSettings,
 
       // Websites need permission to reach devices on the local network through

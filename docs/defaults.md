@@ -39,7 +39,7 @@ choice made earlier in a profile stays.
 | WebRTC | reveals no IP addresses | same page, "IP addresses in WebRTC" |
 | Always use secure connections | warns before a public website opens without encryption | Settings > Privacy and security > Security |
 | Preload pages | off: no contact with a website before it is opened | Settings > Performance |
-| Websites asking whether payment methods are saved | get no answer | Settings > Autofill and passwords > Payment methods |
+| Websites asking whether payment methods are saved | always get the same answer | Settings > Autofill and passwords > Payment methods |
 | Local network | websites need permission to reach devices at home, also through WebRTC | `chrome://flags/#local-network-access-check` |
 | Fingerprint protection | on | `chrome://flags/#fingerprint-protection` |
 

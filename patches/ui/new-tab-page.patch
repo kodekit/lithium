@@ -13,7 +13,7 @@
    handler->AddHandlerPair(&HandleNewTabPageLocationOverride,
                            BrowserURLHandler::null_handler());
 +  handler->AddHandlerPair(&lithium::HandleNewTabPage,
-+                          BrowserURLHandler::null_handler());
++                          &lithium::ReverseNewTabPage);
  
    for (auto& part : extra_parts_) {
      part->BrowserURLHandlerCreated(handler);

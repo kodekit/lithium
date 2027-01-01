@@ -31,6 +31,10 @@ void RegisterNewTabPagePrefs(PrefRegistrySimple* registry);
 // their own page.
 bool HandleNewTabPage(GURL* url, content::BrowserContext* browser_context);
 
+// The reverse handler, which selects what the address bar shows: the address of
+// the homepage, and nothing for a blank page.
+bool ReverseNewTabPage(GURL* url, content::BrowserContext* browser_context);
+
 }  // namespace lithium
 
 #endif  // LITHIUM_BROWSER_DEFAULTS_NEW_TAB_PAGE_H_
