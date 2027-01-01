@@ -3,8 +3,9 @@
 # Lithium is then listed in System Settings > Privacy & Security.
 #
 # Usage: tools/local_network_test.sh <Lithium.dmg> <output directory> <mode>
-#   page: a page on the local network is opened; everything is as it ships
-#   allow: like udp, and "Allow" is clicked
+#   start: only the start, everything is as it ships
+#   allow: like start, and "Allow" is clicked
+#   page: a page on the local network is opened
 #   udp, repeat, tcp, browse: the browser process itself uses the local network
 set -uo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"; dmg="$1"; out="$2"; mode="$3"
@@ -25,7 +26,7 @@ gateway="$(route -n get default | awk '/gateway/{print $2}')"
 url=about:blank; [ "$mode" = page ] && url="http://$gateway:81/"
 
 limit 20 open -na "$app" --env DYLD_INSERT_LIBRARIES=/tmp/test.dylib \
-  --env LN_MODE="${mode/allow/udp}" --env LN_GATEWAY="$gateway" --args \
+  --env LN_MODE="$mode" --env LN_GATEWAY="$gateway" --args \
   --user-data-dir=/tmp/ln --no-first-run --no-default-browser-check \
   --use-mock-keychain "$url"
 pictures() {  # pictures <from second> <to second>
@@ -35,15 +36,16 @@ pictures() {  # pictures <from second> <to second>
   done
 }
 start=$SECONDS; echo "started at $start s"
-pictures 20 150
-if [ "$mode" = allow ]; then
+for round in 1 2 3; do
+  pictures $((SECONDS / 10 * 10 + 10)) $((SECONDS / 10 * 10 + 70))
+  [ "$mode" = allow ] || continue
   osascript -l JavaScript -e 'ObjC.import("CoreGraphics");
     for (const type of [5, 1, 2]) {
       $.CGEventPost(0, $.CGEventCreateMouseEvent($(), type, {x: 1018, y: 414}, 0));
       delay(0.3);
     }'
-  pictures 160 170
-fi
+  sleep 3; listed "after click $round"
+done
 listed after
 limit 20 open "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_LocalNetwork"
 pictures $((SECONDS / 10 * 10 + 20)) $((SECONDS / 10 * 10 + 90))
