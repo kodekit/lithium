@@ -16,13 +16,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [start 0 a, start 0 b, udp 3 main, udp 3 other]
+        mode: [start 0 a, start 0 b, start 0 c, allow 0 a, allow 0 b]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: Lithium-macos-x64
-          run-id: 53098725181
+          run-id: 53106497642
           github-token: ${{ github.token }}
       - run: tools/local_network_test.sh Lithium-macos-x64.dmg result ${{ matrix.mode }}
       - if: always()

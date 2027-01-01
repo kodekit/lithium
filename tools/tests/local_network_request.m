@@ -45,7 +45,7 @@ static int LoggedConnect(int s, const struct sockaddr* to, socklen_t length) {
   int error = errno;
   if (to->sa_family == AF_INET6 &&
       ((const struct sockaddr_in6*)to)->sin6_port == htons(9)) {
-    NSLog(@"LNTEST connect %{public}s scope %u: %d %{public}s",
+    NSLog(@"LNTEST connect %s scope %u: %d %s",
           NSThread.isMainThread ? "main" : "other",
           ((const struct sockaddr_in6*)to)->sin6_scope_id, result,
           result ? strerror(error) : "");
