@@ -19,10 +19,16 @@ listed() {
   echo "-- $1: entries for Lithium in the system's list"
   sudo plutil -convert xml1 -o - "$store" 2>/dev/null | grep -i -n "lithium" | sort | uniq -c
 }
+# macOS has no timeout command.
+limit() { perl -e 'alarm shift; exec @ARGV' "$@"; }
 answer() {  # Presses a button of the system's question.
-  osascript -e "tell application \"System Events\" to tell process \"UserNotificationCenter\" to click button \"$1\" of window 1" 2>&1
+  limit 20 osascript -e "tell application \"System Events\" to tell process \"UserNotificationCenter\" to click button \"$1\" of window 1" 2>&1
 }
 
+# See launch_test.sh: on a fresh Mac at GitHub the browser may hang without this.
+clang -arch x86_64 -dynamiclib -framework AppKit -o /tmp/no_sharing.dylib \
+  "$(dirname "$0")/tests/no_sharing_services.m"
+codesign --sign - /tmp/no_sharing.dylib
 install_app
 echo "== identity"
 find "$app" -path "*MacOS/*" -type f -exec dwarfdump --uuid {} \;
@@ -31,11 +37,11 @@ gateway="$(route -n get default | awk '/gateway/{print $2}')"
 echo "== gateway $gateway"; ifconfig | grep "inet "
 
 run() {  # run <name> <url>
-  open -na "$app" --args --user-data-dir=/tmp/ln-profile --no-first-run \
+  open -na "$app" --env DYLD_INSERT_LIBRARIES=/tmp/no_sharing.dylib --args --user-data-dir=/tmp/ln-profile --no-first-run \
     --no-default-browser-check --use-mock-keychain --remote-debugging-port=9333 "$2"
   for s in 3 12 30; do
     sleep $(( s == 3 ? 3 : s == 12 ? 9 : 18 )); shot "$1-${s}s"
-    echo "$1 after ${s}s: $(curl -s localhost:9333/json | grep '"title"' | tr -d '\n')"
+    echo "$1 after ${s}s: $(curl -s -m 5 localhost:9333/json | grep '"title"' | tr -d '\n')"
   done
   listed "$1"
 }
@@ -47,4 +53,4 @@ sleep 8; shot settings
 answer Allow; sleep 4; shot answered; listed answered
 pkill -x Lithium; sleep 2
 run again "http://$gateway:81/"
-sudo log show --last 4m --style compact --predicate 'eventMessage CONTAINS[c] "lithium" AND (process == "nehelper" OR process == "nesessionmanager" OR process == "UserNotificationCenter" OR process == "networkserviceproxy")' 2>/dev/null | cut -c1-260 | tail -40
+limit 60 sudo log show --last 4m --style compact --predicate 'eventMessage CONTAINS[c] "lithium" AND (process == "nehelper" OR process == "nesessionmanager" OR process == "UserNotificationCenter" OR process == "networkserviceproxy")' 2>/dev/null | cut -c1-260 | tail -40
