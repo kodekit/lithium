@@ -1,0 +1,28 @@
+name: Local network on macOS
+
+# Checks the local network permission with the app of an earlier build.
+on:
+  push:
+    paths: ['tools/local_network_test.sh']
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  test:
+    runs-on: macos-26-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Lithium-macos-x64
+          run-id: 52928426452
+          github-token: ${{ github.token }}
+      - run: tools/local_network_test.sh Lithium-macos-x64.dmg result
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: local-network
+          path: result
