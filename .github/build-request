@@ -3,3 +3,4 @@ Change this file on a branch to start a macOS build from it. A line such as
 
 10: workspace bar, fixed defaults, no Google connections, fingerprint protection
 11: privacy defaults, Google search address, choice of the new tab page, local network
+12: no reading mode, extensions find apps such as KeePassXC
