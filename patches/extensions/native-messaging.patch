@@ -1,0 +1,38 @@
+Finds apps that are registered for Chromium or Chrome.
+
+KeePassXC and others tell each browser they know which program its extension
+may talk to. They do not know Lithium.
+--- a/chrome/browser/extensions/api/messaging/BUILD.gn
++++ b/chrome/browser/extensions/api/messaging/BUILD.gn
+@@ -94,6 +94,10 @@
+     "//url",
+   ]
+ 
++  if (is_posix) {
++    deps += [ "//lithium/browser/extensions:native_messaging" ]
++  }
++
+   if (is_android) {
+     deps += [ "//chrome/browser/extensions/api/messaging/android:jni_headers" ]
+   } else {
+--- a/chrome/browser/extensions/api/messaging/launch_context_posix.cc
++++ b/chrome/browser/extensions/api/messaging/launch_context_posix.cc
+@@ -18,6 +18,7 @@
+ #include "build/chromeos_buildflags.h"
+ #include "chrome/browser/extensions/api/messaging/native_messaging_logging.h"
+ #include "chrome/common/chrome_paths.h"
++#include "lithium/browser/extensions/native_messaging.h"
+ #include "net/base/file_stream.h"
+ 
+ namespace extensions {
+@@ -48,6 +49,10 @@
+   if (result.empty()) {
+     result = FindManifestInDir(chrome::DIR_NATIVE_MESSAGING, host_name);
+   }
++  if (result.empty()) {
++    result = lithium::FindNativeMessagingManifestOfOtherBrowsers(
++        host_name, allow_user_level_hosts);
++  }
+ 
+   if (result.empty()) {
+     error_message = "Can't find native messaging host " + host_name;

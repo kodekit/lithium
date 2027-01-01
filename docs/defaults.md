@@ -14,6 +14,7 @@ stricter value than in Chromium.
 | Chromium features that are off or on | `src/lithium/browser/defaults/feature_overrides.cc` |
 | Two calls to the files above, and hidden controls in the settings and the toolbar | `patches/defaults/fixed-settings.patch` |
 | Google's messaging service, recognising Google's sites, Translate, the default search engine | `patches/defaults/google-services.patch` |
+| Reading mode | `patches/defaults/reading-mode.patch` |
 | Permission for the local network on macOS | `src/lithium/browser/mac`, `patches/defaults/local-network-mac.patch` |
 | The address for searching with Google | `patches/defaults/google-search.patch` |
 | The block on connections to Google | `src/lithium/network/google_blocker.cc`, called in the same patch |
@@ -72,6 +73,15 @@ build has a new one, so the question comes again after an update. Several copies
 of Lithium on the same Mac confuse the list: keep the one in Applications.
 `tools/local_network_test.sh` checks this on a Mac.
 
+## Extensions that talk to an app
+
+Apps such as KeePassXC register themselves with each browser they know, by
+putting a file into its directory, and they don't know Lithium. Lithium looks
+into its own directory first, then into those of Chromium and Chrome:
+`src/lithium/browser/extensions/native_messaging.cc`,
+`patches/extensions/native-messaging.patch`. In KeePassXC, turn on "Chromium" or
+"Google Chrome" under Settings > Browser Integration.
+
 ## Searching with Google
 
 The address is `{google:baseURL}search?q=%s` and nothing else. Chromium adds
@@ -101,7 +111,7 @@ Incognito windows keep their own page.
 - **Sign-in to the browser** and sync are off. They need keys from Google that
   Lithium does not have.
 - **Google URL Tracker** and **Hotwording** no longer exist in Chromium.
-- **Translate** is gone.
+- **Translate** and **reading mode** are gone.
 - **Spelling check**: on Linux there is none, because the dictionaries come from
   Google. macOS checks the spelling by itself.
 - **Components** are not downloaded or updated. Without Widevine, Netflix and
@@ -153,5 +163,6 @@ If a site has trouble with it, turn off "Fingerprint protection" in
    look for connections to Google. There should be none. Blocked requests don't
    show up.
 2. Look for new AI features: address bar, new tab page, menus, settings.
-3. Run `tools/tests/fingerprint.py` and `tools/tests/privacy.py`.
+3. Run `tools/tests/fingerprint.py`, `tools/tests/privacy.py` and
+   `tools/tests/native_messaging.py`.
 4. Install an extension from the Chrome Web Store.

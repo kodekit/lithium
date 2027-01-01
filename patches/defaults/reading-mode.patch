@@ -1,0 +1,79 @@
+Removes reading mode from the menus, the toolbar and the keyboard shortcuts.
+--- a/chrome/browser/renderer_context_menu/render_view_context_menu.cc
++++ b/chrome/browser/renderer_context_menu/render_view_context_menu.cc
+@@ -3025,8 +3025,9 @@
+     return;
+   }
+ 
+-  // Show Read Anything option if it's not already open.
+-  if (IsNormalBrowser() &&
++  // Lithium has no reading mode.
++  const bool has_reading_mode = false;
++  if (has_reading_mode && IsNormalBrowser() &&
+       !read_anything::ReadAnythingEntryPointController::IsUIShowing(
+           GetBrowser())) {
+     menu_model_.AddItemWithStringId(IDC_CONTENT_CONTEXT_OPEN_IN_READING_MODE,
+--- a/chrome/browser/ui/browser_actions.cc
++++ b/chrome/browser/ui/browser_actions.cc
+@@ -636,6 +636,8 @@
+               },
+               bwi))
+           .SetActionId(kActionSidePanelShowReadAnything)
++          .SetEnabled(false)
++          .SetVisible(false)
+           .SetText(l10n_util::GetStringUTF16(IDS_READING_MODE_TITLE))
+           .SetTooltipText(l10n_util::GetStringFUTF16(IDS_READING_MODE_TOOLTIP,
+                                                      reading_mode_shortcut))
+@@ -689,6 +691,8 @@
+               },
+               bwi))
+           .SetActionId(kActionShowReadingModeSidePanel)
++          .SetEnabled(false)
++          .SetVisible(false)
+           .SetText(l10n_util::GetStringUTF16(IDS_READING_MODE_TITLE))
+           .SetTooltipText(l10n_util::GetStringFUTF16(IDS_READING_MODE_TOOLTIP,
+                                                      reading_mode_shortcut))
+--- a/chrome/browser/ui/browser_command_controller.cc
++++ b/chrome/browser/ui/browser_command_controller.cc
+@@ -1946,8 +1946,8 @@
+   command_updater_->UpdateCommandEnabled(IDC_SHOW_COMMENTS_SIDE_PANEL, true);
+   command_updater_->UpdateCommandEnabled(IDC_FIND_AND_EDIT_MENU, true);
+   command_updater_->UpdateCommandEnabled(IDC_SAVE_AND_SHARE_MENU, true);
+-  command_updater_->UpdateCommandEnabled(IDC_SHOW_READING_MODE, true);
+-  command_updater_->UpdateCommandEnabled(IDC_SHOW_READING_MODE_KEYBOARD, true);
++  command_updater_->UpdateCommandEnabled(IDC_SHOW_READING_MODE, false);
++  command_updater_->UpdateCommandEnabled(IDC_SHOW_READING_MODE_KEYBOARD, false);
+   command_updater_->UpdateCommandEnabled(IDC_SHOW_CUSTOMIZE_CHROME_SIDE_PANEL,
+                                          true);
+   command_updater_->UpdateCommandEnabled(IDC_SHOW_CUSTOMIZE_CHROME_TOOLBAR,
+--- a/chrome/browser/ui/toolbar/app_menu_model.cc
++++ b/chrome/browser/ui/toolbar/app_menu_model.cc
+@@ -1114,15 +1114,6 @@
+   AddSeparator(ui::NORMAL_SEPARATOR);
+ 
+   AddItemWithStringIdAndVectorIcon(
+-      this, IDC_SHOW_READING_MODE, IDS_SHOW_READING_MODE_SIDE_PANEL,
+-      features::IsRoundedIconsEnabled() ? kMenuBookIcon
+-                                        : kMenuBookChromeRefreshOldIcon);
+-  SetElementIdentifierAt(GetIndexOfCommandId(IDC_SHOW_READING_MODE).value(),
+-                         kReadingModeMenuItem);
+-
+-  AddSeparator(ui::NORMAL_SEPARATOR);
+-
+-  AddItemWithStringIdAndVectorIcon(
+       this, IDC_PERFORMANCE, IDS_SHOW_PERFORMANCE,
+       features::IsRoundedIconsEnabled() ? kSpeedIcon : kPerformanceOldIcon);
+   SetElementIdentifierAt(GetIndexOfCommandId(IDC_PERFORMANCE).value(),
+--- a/chrome/browser/ui/views/app_menu/action_app_menu_manager.cc
++++ b/chrome/browser/ui/views/app_menu/action_app_menu_manager.cc
+@@ -1167,10 +1167,6 @@
+ 
+               sub.AddDivider()
+                   .AddAction(
+-                      kActionShowReadingModeSidePanel,
+-                      {.element_id = ToolsMenuModel::kReadingModeMenuItem})
+-                  .AddDivider()
+-                  .AddAction(
+                       kActionPerformance,
+                       {.element_id = ToolsMenuModel::kPerformanceMenuItem})
+                   .AddAction(kActionTaskManagerAppMenu);

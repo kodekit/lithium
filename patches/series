@@ -20,3 +20,5 @@ defaults/privacy.patch
 defaults/google-search.patch
 ui/new-tab-page.patch
 defaults/local-network-mac.patch
+extensions/native-messaging.patch
+defaults/reading-mode.patch

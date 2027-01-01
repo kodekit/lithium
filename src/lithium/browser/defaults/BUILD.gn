@@ -61,6 +61,7 @@ source_set("defaults") {
     "//lithium/common:switches",
     "//services/network/public/cpp",
     "//third_party/blink/public/common",
+    "//ui/accessibility:ax_base",
     "//ui/base",
     "//url",
   ]

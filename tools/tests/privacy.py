@@ -39,7 +39,7 @@ check('WebRTC reveals no address',not SEEN['ice'],SEEN['ice'])
 check('the same answer about payment methods for everyone',SEEN.get('pay') is True,SEEN.get('pay'))
 d.key('ctrl+l'); d.typ('google.com'); d.key('Tab'); d.typ('hello world'); d.key('Return'); time.sleep(3)
 g=[t['url'] for t in d.tabs() if 'google' in t['url']]
-check('a Google search has no other parameters',any(u.split('&sei=')[0].endswith('google.com/search?q=hello+world') for u in g),g)  # Google itself adds sei
+check('a Google search has no other parameters',any(urllib.parse.unquote(u.split('continue=')[-1].split('&')[0]).endswith('google.com/search?q=hello+world') for u in g),g)  # Google itself adds sei, or asks for a CAPTCHA first
 quit(p)
 def prefs(**kw):
     f=prof+'/Default/Preferences'; s=json.load(open(f)); s.update(homepage=f'http://home.localhost:{P}/',**kw); json.dump(s,open(f,'w'))

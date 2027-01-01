@@ -21,6 +21,7 @@
 #include "content/public/common/content_features.h"
 #include "services/network/public/cpp/features.h"
 #include "third_party/blink/public/common/features.h"
+#include "ui/accessibility/accessibility_features.h"
 
 namespace lithium {
 
@@ -51,6 +52,10 @@ std::vector<base::FeatureList::FeatureOverrideInfo> WithLithiumFeatures(
 
       // The browser's own prompt for signing in to websites with Google.
       features::kFedCm,
+
+      // The suggestion of reading mode in the address bar. The patch
+      // reading-mode.patch removes the rest.
+      features::kReadAnythingOmniboxChip,
 
       // The time from Google's servers.
       network_time::kNetworkTimeServiceQuerying,
