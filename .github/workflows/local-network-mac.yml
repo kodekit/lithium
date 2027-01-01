@@ -12,7 +12,11 @@ permissions:
 jobs:
   test:
     runs-on: macos-26-intel
-    timeout-minutes: 20
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [page, udp, tcp, browse]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -20,9 +24,9 @@ jobs:
           name: Lithium-macos-x64
           run-id: 52928426452
           github-token: ${{ github.token }}
-      - run: tools/local_network_test.sh Lithium-macos-x64.dmg result
+      - run: tools/local_network_test.sh Lithium-macos-x64.dmg result ${{ matrix.mode }}
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: local-network
+          name: local-network-${{ matrix.mode }}
           path: result
